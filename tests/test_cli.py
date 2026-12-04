@@ -74,6 +74,28 @@ class VerifyCorrectCliTest(unittest.TestCase):
         self.assertIn("FAILED: 2 problems", out)
         self.assertIn("the kept head is not in the log", out)
 
+    def test_huge_numbers_fail_without_a_crash(self):
+        records = ledger.read(self.log)
+        records[1]["data"]["bound"] = 10 ** 400
+        prev = ledger.GENESIS
+        for seq, record in enumerate(records):
+            record["seq"], record["prev"] = seq, prev
+            record["hash"] = prev = ledger.record_hash(record)
+        self.log.write_text("".join(ledger.canonical(r) + "\n" for r in records),
+                            encoding="utf-8")
+        self.assertEqual(run(["verify", str(self.log)])[0], 1)
+        code, out = run(["correct", str(self.log), "--income", "low", "--pills", "1",
+                         "--models", str(self.models)])
+        self.assertEqual(code, 1)
+        self.assertIn("does not verify", out)
+        big = json.loads(self.models.read_text(encoding="utf-8"))
+        big["models"][0]["params"][0] = 10 ** 400
+        self.models.write_text(json.dumps(big), encoding="utf-8")
+        code, out = run(["correct", str(self.log), "--income", "low", "--pills", "1",
+                         "--models", str(self.models)])
+        self.assertEqual(code, 1)
+        self.assertIn("cannot correct", out)
+
     def test_correct(self):
         code, out = run(["correct", str(self.log), "--recipient", "insurer", "--income", "low",
                          "--pills", "1", "--models", str(self.models)])

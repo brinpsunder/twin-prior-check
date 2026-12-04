@@ -41,7 +41,7 @@ def run_correct(argv):
         rows = correct.correct(args.log, correct.load_bank(args.models), args.income,
                                args.pills, [args.recipient] if args.recipient else None,
                                args.head)
-    except (OSError, KeyError, TypeError, ValueError) as error:
+    except (OSError, KeyError, TypeError, ValueError, OverflowError) as error:
         print(f"cannot correct: {error}")
         return 1
     print(correct.format_table(rows))

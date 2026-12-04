@@ -33,54 +33,94 @@ class Result:
 
 
 def _number(value):
-    """True for a finite JSON number (not a bool)."""
-    return type(value) in (int, float) and math.isfinite(value)
+    """True for a finite JSON number (not a bool); False for an int too big for a float."""
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+SETUP_FIELDS = {"schema", "version", "patient", "limit_bits", "order", "recipients",
+                "twin_models"}
+MODEL_FIELDS = {"knowledge", "released", "columns", "params", "n"}
+
+
+def _twin_bank(data, order):
+    """The 8 twin models of a setup record as a ModelBank; ValueError if anything is off."""
+    if not isinstance(data, dict) or set(data) != {"outcome", "models"}:
+        raise ValueError("twin_models must hold exactly outcome and models")
+    if data["outcome"] != "diabetes":
+        raise ValueError(f"twin models are for {data['outcome']!r}, not 'diabetes'")
+    items = data["models"]
+    wanted = {models.ModelBank.key(leakage.TWIN, released) for released in models.subsets(order)}
+    if not isinstance(items, list):
+        raise ValueError("twin models are not a list")
+    found = {}
+    for item in items:
+        if not isinstance(item, dict) or set(item) != MODEL_FIELDS:
+            raise ValueError(f"a twin model must have exactly the fields {sorted(MODEL_FIELDS)}")
+        released = item["released"]
+        if (item["knowledge"] != list(leakage.TWIN) or not isinstance(released, list)
+                or not all(isinstance(name, str) for name in released)
+                or released != list(features.released_key(set(released)))
+                or not set(released) <= set(order)):
+            raise ValueError(f"unexpected twin model for knowledge {item['knowledge']!r}, "
+                             f"released {released!r}; the twin assumes only age and sex")
+        key = models.ModelBank.key(leakage.TWIN, released)
+        if key in found:
+            raise ValueError(f"twin model for {released} appears twice")
+        if item["columns"] != features.columns(leakage.TWIN, released):
+            raise ValueError(f"twin model {released} has unexpected columns")
+        params = item["params"]
+        if (not isinstance(params, list) or len(params) != len(item["columns"])
+                or not all(_number(b) for b in params)):
+            raise ValueError(f"twin model {released} needs one finite number per column")
+        if item["n"] is not None and (type(item["n"]) is not int or item["n"] < 0):
+            raise ValueError(f"twin model {released} has a bad n {item['n']!r}")
+        found[key] = models.LogitModel(item["columns"], params, item["n"])
+    if set(found) != wanted:
+        missing = [list(key[1]) for key in sorted(wanted - set(found))]
+        raise ValueError(f"setup lacks the twin models for {missing}")
+    return models.ModelBank(found, data["outcome"])
 
 
 def setup_bank(setup):
-    """Cell, the twin ModelBank, limit, order and recipients from a setup record.
+    """Cell facts, the twin ModelBank, limit, order and recipients from a setup record.
 
-    Raises ValueError with a readable message if the setup cannot be used.
+    The setup must hold exactly the expected fields. Raises ValueError with a
+    readable message if it cannot be used.
     """
     if not isinstance(setup, dict):
         raise ValueError("setup data is not an object")
     if setup.get("schema") != SCHEMA or setup.get("version") != VERSION:
         raise ValueError(f"unknown schema {setup.get('schema')!r} version {setup.get('version')!r}")
-    patient = setup.get("patient")
+    if set(setup) != SETUP_FIELDS:
+        raise ValueError(f"setup has fields {sorted(setup)}, expected {sorted(SETUP_FIELDS)}")
+    patient = setup["patient"]
     if not isinstance(patient, dict) or set(patient) != {"age_band", "sex"}:
         raise ValueError("setup must give the patient's age band and sex, and nothing else")
-    if (patient["age_band"] not in [list(band) for band in config.AGE_BANDS]
-            or type(patient["sex"]) is not int or patient["sex"] not in (0, 1)):
+    band, sex = patient["age_band"], patient["sex"]
+    if (not isinstance(band, list) or not all(type(age) is int for age in band)
+            or tuple(band) not in config.AGE_BANDS
+            or type(sex) is not int or sex not in (0, 1)):
         raise ValueError(f"bad age band or sex {patient!r}")
-    facts = {"age": patient["age_band"][0], "sex": patient["sex"]}  # stands for the cell
-    limit = setup.get("limit_bits")
+    facts = {"age": band[0], "sex": sex}  # the lowest age of the band stands for the cell
+    limit = setup["limit_bits"]
     if not _number(limit) or limit < 0:
         raise ValueError(f"bad limit {limit!r}")
-    order = setup.get("order")
+    order = setup["order"]
     if (not isinstance(order, list) or not all(isinstance(n, str) for n in order)
-            or len(set(order)) != len(order) or not set(order) <= set(config.INDICATORS)):
-        raise ValueError(f"bad filter order {order!r}")
-    recipients = setup.get("recipients")
-    if (not isinstance(recipients, list) or not all(isinstance(r, str) for r in recipients)
+            or sorted(order) != sorted(config.INDICATORS)):
+        raise ValueError(f"bad filter order {order!r}: it must hold each of "
+                         f"{', '.join(config.INDICATORS)} once")
+    recipients = setup["recipients"]
+    if (not isinstance(recipients, list) or not recipients
+            or not all(isinstance(r, str) for r in recipients)
             or len(set(recipients)) != len(recipients)):
         raise ValueError(f"bad recipients {recipients!r}")
-
-    try:
-        bank = models.ModelBank.from_dict(setup["twin_models"])
-    except (KeyError, TypeError, ValueError) as error:
-        raise ValueError(f"cannot read the twin models ({error!r})")
-    for key, model in bank.models.items():
-        knowledge, released = key
-        if knowledge != leakage.TWIN:
-            raise ValueError(f"setup holds a model with knowledge {list(knowledge)}; "
-                             "the twin assumes only age and sex")
-        if model.columns != features.columns(knowledge, released):
-            raise ValueError(f"twin model {list(released)} has unexpected columns")
-        if not all(math.isfinite(b) for b in model.params):
-            raise ValueError(f"twin model {list(released)} has a non-finite parameter")
-    for released in models.subsets(order):
-        if models.ModelBank.key(leakage.TWIN, released) not in bank.models:
-            raise ValueError(f"setup lacks the twin model for {list(released)}")
+    bank = _twin_bank(setup["twin_models"], order)
     return facts, bank, float(limit), tuple(order), tuple(recipients)
 
 
@@ -188,7 +228,7 @@ def verify_records(records, head=None):
         return result
     try:
         facts, bank, limit, order, recipients = setup_bank(first.get("data"))
-    except (KeyError, TypeError, ValueError) as error:
+    except (KeyError, TypeError, ValueError, OverflowError) as error:
         result.problems.append(f"line 1: {error}")
         return result
 
@@ -203,7 +243,7 @@ def verify_records(records, head=None):
         try:
             result.problems += _check_decision(record, where, facts, bank, limit, order,
                                                states, shared)
-        except (KeyError, TypeError, ValueError) as error:
+        except (KeyError, TypeError, ValueError, OverflowError) as error:
             result.problems.append(f"{where}: cannot recompute ({error!r})")
     for recipient, state in states.items():
         missing = order[state["position"] + 1:]

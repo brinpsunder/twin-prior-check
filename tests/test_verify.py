@@ -197,28 +197,71 @@ class VerifyTest(unittest.TestCase):
                                      "recomputed 0")
 
     def test_bad_setup(self):
+        def models_of(d):
+            return d["twin_models"]["models"]
+
+        def first_model(d):
+            return models_of(d)[0]
+
+        def duplicate(d):
+            twin_copy = copy.deepcopy(first_model(d))
+            twin_copy["params"][0] = 5.0
+            models_of(d).insert(0, twin_copy)
+
+        def rich_model(d):
+            models_of(d).append({"knowledge": ["age", "sex", "income"], "released": [],
+                                 "columns": ["const"], "params": [0.0], "n": None})
+
         changes = [
             (lambda d: d["patient"].update(income_group="low"),
              "age band and sex, and nothing else"),
             (lambda d: d["patient"].update(age=35), "age band and sex, and nothing else"),
             (lambda d: d["patient"].update(age_band=[20, 40]), "bad age band or sex"),
+            (lambda d: d["patient"].update(age_band=[20.0, 39.0]), "bad age band or sex"),
             (lambda d: d["patient"].update(age_band=None), "bad age band or sex"),
             (lambda d: d["patient"].update(sex=True), "bad age band or sex"),
             (lambda d: d.update(limit_bits="1"), "bad limit"),
+            (lambda d: d.update(limit_bits=True), "bad limit"),
+            (lambda d: d.update(limit_bits=-1.0), "bad limit"),
+            (lambda d: d.update(limit_bits=10 ** 400), "bad limit"),
             (lambda d: d.update(order=["high_bp", "high_bp"]), "bad filter order"),
+            (lambda d: d.update(order=["bmi_over_30"]), "bad filter order"),
             (lambda d: d.update(recipients=[1]), "bad recipients"),
+            (lambda d: d.update(recipients=[]), "bad recipients"),
             (lambda d: d.update(version=2), "unknown schema"),
-            (lambda d: d["twin_models"]["models"].pop(), "setup lacks the twin model"),
-            (lambda d: d["twin_models"]["models"][0].update(knowledge=["age", "sex", "income"]),
+            (lambda d: d.update(notes={"diabetes": 1}), "setup has fields"),
+            (lambda d: d.pop("twin_models"), "setup has fields"),
+            (lambda d: d["twin_models"].update(x=1), "exactly outcome and models"),
+            (lambda d: d["twin_models"].update(outcome="hypertension"), "not 'diabetes'"),
+            (lambda d: models_of(d).pop(), "setup lacks the twin models"),
+            (lambda d: first_model(d).update(x="secret"), "exactly the fields"),
+            (lambda d: first_model(d).update(n="John Doe"), "bad n"),
+            (lambda d: first_model(d).update(knowledge=["age", "sex", "income"]),
              "the twin assumes only age and sex"),
-            (lambda d: d["twin_models"]["models"][0]["params"].pop(), "cannot read the twin"),
-            (lambda d: d.pop("twin_models"), "cannot read the twin models"),
+            (rich_model, "the twin assumes only age and sex"),
+            (lambda d: first_model(d).update(released=["high_bp", "bmi_over_30"]),
+             "the twin assumes only age and sex"),
+            (duplicate, "appears twice"),
+            (lambda d: first_model(d)["params"].pop(), "one finite number per column"),
+            (lambda d: first_model(d)["columns"].append("income_low"), "unexpected columns"),
+            (lambda d: first_model(d).update(params=[str(b) for b in first_model(d)["params"]]),
+             "one finite number per column"),
+            (lambda d: first_model(d)["params"].__setitem__(1, False),
+             "one finite number per column"),
+            (lambda d: first_model(d)["params"].__setitem__(0, 10 ** 400),
+             "one finite number per column"),
         ]
         for change, text in changes:
             records = copy.deepcopy(self.records)
             change(records[0]["data"])
             problems = self.problems(records)
             self.assertProblem(problems, text, line=1)
+
+    def test_huge_numbers_are_problems(self):
+        for key in ("bound", "cost", "spent", "value"):
+            records = copy.deepcopy(self.records)
+            records[1]["data"][key] = 10 ** 400
+            self.assertProblem(self.problems(records), f"{key} is 1000", line=2)
 
     def test_empty_missing_and_broken_files(self):
         self.assertFalse(verify.verify(Path(self.tmp.name) / "missing.jsonl").ok)
