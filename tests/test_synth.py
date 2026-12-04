@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from tests.fake_data import fake_frame
-from twinprior import config, models, synth
+from twinprior import config, models, survey, synth
 
 BINARY = ("sex", "bp_pills", "diabetes", "bmi_over_30", "high_bp", "high_chol")
 CHECK_ROWS = [
@@ -71,6 +71,16 @@ class SynthTest(unittest.TestCase):
         self.assertNotIn("SEQN", json.dumps(self.params))
         for column in ("weight", "stratum", "psu"):
             self.assertNotIn(column, self.population.columns)
+
+    def test_refit_recovers_a_step(self):
+        # Refitting step 3 (pills given cell and income) on a large draw
+        # gives back the fitted coefficients.
+        big = synth.draw(self.params, n=100000, seed=3)
+        model = self.params["models"]["bp_pills"]
+        X = synth._design(big, synth._cell_dummies(big), dict(synth.STEPS)["bp_pills"])
+        self.assertEqual(list(X.columns), model["columns"])
+        refit = survey.fit_logit(X, big["bp_pills"], np.ones(len(big)))
+        np.testing.assert_allclose(np.asarray(refit), np.asarray(model["params"]), atol=0.25)
 
     def test_follows_the_fitted_model(self):
         # With many people the drawn diabetes share is close to the weighted one.

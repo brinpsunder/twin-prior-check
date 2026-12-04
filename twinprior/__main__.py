@@ -5,7 +5,10 @@ import sys
 COMMANDS = ("demo", "verify", "correct", "results", "synth")
 
 
-def _synth(_rest):
+def _synth(rest):
+    if rest:
+        print(f"synth takes no arguments, got: {' '.join(rest)}")
+        return 2
     from twinprior import synth
     return synth.main()
 
