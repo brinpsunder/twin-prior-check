@@ -71,6 +71,18 @@ class EncodeTest(unittest.TestCase):
         person["bp_pills"] = 0
         self.assertEqual(features.encode(person, RICH, ["high_bp"])["high_bp_x_bp_pills"], 0.0)
 
+    def test_rejects_bad_sex(self):
+        with self.assertRaises(ValueError):
+            features.encode({"age": 50, "sex": 2}, BASE, [])
+
+    def test_pandas_na_counts_as_missing(self):
+        row = features.encode({"age": 50, "sex": 1, "income_group": pd.NA, "bp_pills": pd.NA},
+                              RICH, [])
+        self.assertTrue(math.isnan(row["income_low"]))
+        self.assertTrue(math.isnan(row["bp_pills"]))
+        row = features.encode({"age": pd.NA, "sex": 1}, BASE, [])
+        self.assertTrue(math.isnan(row["female_40_49"]))
+
     def test_missing_inputs_give_nan(self):
         row = features.encode({"age": 50, "sex": 1, "income_group": np.nan,
                                "bp_pills": np.nan, "high_bp": 1}, RICH, ["high_bp"])

@@ -19,7 +19,7 @@ import pandas as pd
 
 from twinprior import config
 
-KNOWN_FACTS = ("age", "sex", "income", "bp_pills")
+KNOWN_FACTS = config.BASE_KNOWLEDGE + config.EXTRA_KNOWLEDGE
 
 
 def _cell_name(sex, band):
@@ -65,7 +65,8 @@ def columns(knowledge, released):
 
 
 def _missing(value):
-    return value is None or (isinstance(value, float) and math.isnan(value))
+    """True for None, NaN and pandas NA."""
+    return value is None or bool(pd.isna(value))
 
 
 def _number(value):
@@ -76,6 +77,8 @@ def _cell(age, sex):
     """Name of the age x sex cell, or None if age or sex is unknown."""
     if _missing(age) or _missing(sex):
         return None
+    if sex not in (0, 1):
+        raise ValueError(f"sex must be 0 (male) or 1 (female), got {sex!r}")
     for band in reversed(config.AGE_BANDS):
         if age >= band[0]:
             return _cell_name(sex, band)
