@@ -264,6 +264,7 @@ class VerifyTest(unittest.TestCase):
             (lambda d: models_of(d).pop(), "setup lacks the twin models"),
             (lambda d: first_model(d).update(x="secret"), "exactly the fields"),
             (lambda d: first_model(d).update(n="John Doe"), "bad n"),
+            (lambda d: first_model(d).update(n=10 ** 400), "bad n"),
             (lambda d: first_model(d).update(knowledge=["age", "sex", "income"]),
              "the twin assumes only age and sex"),
             (rich_model, "the twin assumes only age and sex"),

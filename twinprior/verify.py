@@ -86,7 +86,8 @@ def _twin_bank(data, order):
         if (not isinstance(params, list) or len(params) != len(item["columns"])
                 or not all(_number(b) for b in params)):
             raise ValueError(f"twin model {released} needs one finite number per column")
-        if item["n"] is not None and (type(item["n"]) is not int or item["n"] < 0):
+        if item["n"] is not None and (type(item["n"]) is not int or not _number(item["n"])
+                                      or item["n"] < 0):
             raise ValueError(f"twin model {released} has a bad n {item['n']!r}")
         found[key] = models.LogitModel(item["columns"], params, item["n"])
     if set(found) != wanted:
