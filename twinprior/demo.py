@@ -57,8 +57,8 @@ def _shown(path):
 
 def _write(path, records):
     """Write records as a log file (canonical JSON lines, as ledger.read expects)."""
-    text = "".join(ledger.canonical(record) + "\n" for record in records)
-    Path(path).write_bytes(text.encode("utf-8"))
+    body = "".join(ledger.canonical(record) + "\n" for record in records)
+    Path(path).write_bytes(body.encode("utf-8"))
 
 
 def _rehash(records):
@@ -88,12 +88,18 @@ def _step(number, title):
 
 
 def _check(path, head, limit, short_hashes=False):
-    """Print verify's report on path; short_hashes shows hashes in problems as 12 hex + '…'."""
+    """Print verify's report on path, shortened for the video.
+
+    An OK report shows only its first line and the head (the verify command
+    prints the full report). short_hashes shows hashes in problems as 12 hex
+    characters and '…', for the eye only; the verify command prints them whole.
+    """
     result = verify.verify(path, head, limit)
-    if short_hashes:  # for the eye only; the CLI prints full hashes
+    if short_hashes:
         result = dataclasses.replace(
             result, problems=[HASH.sub("\\1…", problem) for problem in result.problems])
-    _say(*verify.report(result, INNER))
+    lines = verify.report(result, INNER)
+    _say(*([lines[0], lines[-1]] if result.ok else lines))
 
 
 def main(out_dir=config.OUT_DIR / "demo", population=None):
@@ -110,29 +116,30 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
 
     print("twin-prior-check demo")
     _step(1, "Fictional people, for demonstration only")
-    _tell(f"These {len(population):,} people in data/synthetic/population.csv are fictional, "
-          "drawn from aggregate NHANES patterns (docs/method.md §6). This is a demonstration "
-          "only, not a result. Results will come from `make results` on NHANES 2021-2023 "
-          "(not yet available).")
+    _tell(f"These {len(population):,} people (data/synthetic/) are fictional, drawn from "
+          "aggregate NHANES patterns (docs/method.md §6): a demonstration, not a result. "
+          "Results will come later from `make results` on real NHANES 2021-2023 data; that "
+          "step is not implemented yet.")
 
     _step(2, "Fit the models")
     bank = models.fit_bank(population, synth.KNOWLEDGE_SETS, config.INDICATORS)
     models_path = out_dir / "models.json"
     models_path.write_bytes((json.dumps(bank.to_dict(), indent=1) + "\n").encode("utf-8"))
     people = bank.model(leakage.TWIN, ()).n
-    _tell("Twin models know only age and sex; rich models also know income group and "
-          "blood-pressure pills (docs/method.md §2, §3).")
-    _tell(f"{len(bank.models)} models fitted on {people:,} people; saved to "
-          f"{_shown(models_path)}")
+    _tell(f"{len(bank.models)} models fitted on {people:,} people (twin: age and sex; rich: "
+          "also income and pills).")
 
     _step(3, "Pick one patient")
     person_id, patient = pick_patient(population)
     sex = "woman" if patient["sex"] == 1 else "man"
     band = twin.age_band(patient["age"])
     values = ", ".join(f"{name} = {patient[name]}" for name in config.INDICATORS)
-    _tell(f"Rule: the first person by person_id aged {AGE_LOW}-{AGE_HIGH} with {INCOME} "
-          "income who takes blood-pressure pills.")
+    _tell(f"Rule: the first by person_id aged {AGE_LOW}-{AGE_HIGH}, {INCOME} income, on "
+          "blood-pressure pills; chosen as a kind of patient for whom income and pills "
+          "matter, not a typical case.")
     _tell(f"{person_id}: {sex}, aged {band[0]}-{band[1]}; {values} (fictional)")
+    _tell(f"high_bp: measured at or above {config.SYSTOLIC_CUTOFF:g}/"
+          f"{config.DIASTOLIC_CUTOFF:g} at the exam, so a patient on pills can have 0.")
 
     _step(4, f"The twin shares with {len(config.RECIPIENTS)} recipients "
              f"(limit {text.bits(limit)}: odds may at most double)")
@@ -140,10 +147,11 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     log.unlink(missing_ok=True)  # share refuses a log that already has records
     shared = twin.share(bank, patient, log, clock=ledger.fixed_clock())
     head = shared["head"]
-    _tell("Each indicator is shared only if the bound stays within the limit; every "
-          f"decision goes into a hash-chained log: {_shown(log)}")
+    _tell("Bound: the twin's worst-case change in a recipient's odds of diabetes, in bits. "
+          "An indicator is shared only if it stays within the limit. Hash-chained log:")
+    _say(f"  {_shown(log)}")
     _say(twin.format_summary(shared["recipients"], INNER),
-         "The patient keeps the head hash (the hash of the last record):",
+         "Head hash (of the last record), kept by the patient:",
          f"  {head}")
 
     _step(5, "The patient verifies the log")
@@ -151,7 +159,6 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     _check(log, head, limit)
 
     _step(6, "Someone edits the log")
-    _tell("The patient checks edited copies against the head hash they kept.")
     records = ledger.read(log)
     line = max(i for i, r in enumerate(records)  # the release that sets the recipient's REP
                if r["kind"] == "release" and r["data"]["recipient"] == RECIPIENT)
@@ -176,16 +183,18 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
 
     _step(7, f"The patient corrects the number for the {RECIPIENT}")
     rows = correct.correct(log, bank, INCOME, PILLS, [RECIPIENT], head, limit)
-    _tell(f"The twin assumed the {RECIPIENT} knows only age and sex. Suppose it also knows "
-          f"the patient's {INCOME} income and blood-pressure pills.")
-    _say(correct.format_table(rows, INNER))
-    _tell("These are model estimates on fictional people, not facts about anyone.")
+    row = rows[0]
+    released = ", ".join(f"{k}={v}" for k, v in row["values"].items()) or "nothing"
+    _tell(f"The twin assumed only age and sex. Suppose the {RECIPIENT} also knows the "
+          f"patient's {INCOME} income and pills. Released to it: {released}.")
+    _say(*text.wrap(correct.explain(row), INNER))
+    _tell("Model estimates on fictional people. The correct command below prints the table.")
 
-    _step(8, "Try it yourself")
-    _tell("In a shell, with the project's Python (.venv/bin/python after make):")
+    _step(8, "Try it yourself, in a shell in the project folder")
     run = "python -m twinprior"
     check = f"--head $HEAD --limit {limit:g}"
-    _say(f"HEAD={head}",
+    _say("source .venv/bin/activate",
+         f"HEAD={head}",
          f"{run} verify {shlex.quote(_shown(log))} {check}",
          f"{run} verify {shlex.quote(_shown(rehashed))} {check}",
          f"{run} correct {shlex.quote(_shown(log))} {check} \\",

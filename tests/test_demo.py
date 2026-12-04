@@ -50,6 +50,9 @@ class DemoTest(unittest.TestCase):
         self.assertRegex(flat, r"logged bound [0-9.]+ bits, recomputed")
         self.assertIn("insurer: under the model", flat)
         self.assertIn("python -m twinprior correct", flat)
+        self.assertIn("\n   source .venv/bin/activate\n   HEAD=", self.out)
+        self.assertNotIn("patient cell", self.out)  # step 5 shows only OK and the head
+        self.assertNotIn("KNOW", self.out)  # step 7 shows the sentence, not the table
         self.assertRegex(flat, r"head is [0-9a-f]{12}…, but the kept head is [0-9a-f]{12}…")
 
     def test_lines_fit_the_terminal(self):
