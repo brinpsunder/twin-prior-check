@@ -1,0 +1,113 @@
+# Method
+
+This document fixes the definitions used by the code. Code comments refer to its sections (§).
+Status: draft, to be frozen before the main analysis is run.
+
+## §1 Data
+
+NHANES 2021–2023 (files DEMO_L, DIQ_L, GHB_L, BPQ_L, BMX_L, BPXO_L, TCHOL_L), public data from the National Center for Health Statistics.
+
+- **Sample:** adults with `RIDAGEYR >= 20`, `RIDSTATR == 2` (interviewed and examined) and phlebotomy weight `WTPH2YR > 0`.
+- **Weight:** `WTPH2YR`, because the outcome and one indicator come from blood tests. `WTMEC2YR` is used only as a sensitivity check.
+  - When reading XPT files with pandas, zero is read as about `5.4e-79`. Weights below 1 are therefore set to 0 before any `> 0` test.
+- **Design:** strata `SDMVSTRA` (15 strata) and PSUs `SDMVPSU` (2 per stratum).
+- **Diabetes (D):**
+  - 1 if `DIQ010 == 1` (told by a doctor) or HbA1c `LBXGH >= 6.5`;
+  - 0 if `DIQ010` is 2 or 3 (no or borderline) and `LBXGH < 6.5`;
+  - missing otherwise.
+- **Income:** poverty income ratio `INDFMPIR`, grouped as low (< 1.3), middle (1.3 to < 3.5) and high (≥ 3.5, reference).
+- **Blood-pressure pills:**
+  - 1 if `BPQ020 == 1` and `BPQ150 == 1`;
+  - 0 if `BPQ020 == 2` (never told of high blood pressure; `BPQ150` is not asked), or if `BPQ020 == 1` and `BPQ150 == 2`;
+  - missing otherwise.
+- **Indicators the twin can release:**
+  - `bmi_over_30`: `BMXBMI >= 30`;
+  - `high_bp`: mean of the available `BPXOSY1–3 >= 140` or mean of `BPXODI1–3 >= 90`;
+  - `high_chol`: `LBXTC >= 240` mg/dL.
+- **Age and sex cells:** ages 20–39, 40–49, 50–59, 60–69 and 70–80, crossed with sex (10 cells); `old` means age ≥ 60.
+- **Missing data:** complete cases. All models (twin and rich, every released subset) are fitted on one common sample: adults with no missing value in diabetes, income group, pills or any of the three indicators. Weights are not readjusted for item nonresponse.
+- **Expected sizes (unweighted):** 6,064 examined adults; 5,770 with D (974 cases); 5,026 also with income and pills (846); 4,607 also with all three indicators (755, main analysis).
+
+## §2 What the twin reports
+
+The twin assumes that a recipient knows only the age and sex cell `a`. Log-odds: `lo(p) = ln(p / (1 − p))`.
+
+- **Twin model** for each released subset `S` (8 subsets, including the empty set, which is the cell term only): `logit P(D) = cell(a) + Σ_{j∈S} (β_j R_j + γ_j R_j·old)`. `P(D | a)` is the empty-set model.
+- **Realised value for the patient:** `rep = [lo P(D | a, r_S) − lo P(D | a)] / ln 2`, signed, using the patient's own released values `r_S`.
+- **Bound for a set of releases:** `ε_A(S; a) = max over r_S of |log2 [odds(D | a, r_S) / odds(D | a)]|`.
+  - The maximum runs over all possible released values, so it does not depend on the patient's own values.
+  - A refusal therefore reveals nothing about the patient's health values: the decision depends only on `a` and `S`.
+- **Lifetime budget:** after releases `S_k`, the amount spent is `ε_A(S_k; a)`, taken as at least the amount spent before.
+  - Each release is charged the increase.
+  - Nothing is ever refunded.
+- **Filter:** start with `S = ∅` (`ε_A(∅; a) = 0`) and go in fixed order BMI → blood pressure → cholesterol. Indicator `j` is released (`S ← S ∪ {j}`) if `ε_A(S ∪ {j}; a) ≤ B`; otherwise it is withheld and the filter moves on to the next indicator.
+  - Limits: `B` = 0.5 (strict), 1 (default: odds may at most double) and 2 bits (loose).
+- **Reported number:** `REP = ε_A(S; a)`. This is what the patient sees and what `verify` recomputes.
+
+## §3 What the recipient can really infer
+
+The recipient also knows `z` = (income group, blood-pressure pills).
+
+- **Rich model:** the twin model plus income (low, middle), pills, and `high_bp × pills` when `high_bp ∈ S`.
+- **Part (a), extra knowledge alone:** `KNOW = [lo P(D | a, z) − lo P(D | a)] / ln 2`.
+- **Releases given the extra knowledge:** `REL = [lo P(D | a, z, r_S) − lo P(D | a, z)] / ln 2`.
+- **Total:** `TOT = KNOW + REL`. This is the recipient's belief relative to the twin's assumed starting point.
+- **Gap in bits:** `Δ = TOT − REP`.
+  - On the odds scale: `F = 2^Δ` = real odds ÷ the largest odds the twin reported.
+- **Exact split:** `Δ = KNOW + (REL − rep) + (rep − REP)`.
+  - `rep` is the twin's realised (not worst-case) value for the patient.
+  - Part (b) is `REL − rep`, in either direction.
+  - The last term is bound slack. It is ≤ 0 by construction, because `rep ≤ |rep| ≤ REP` when `rep` and `REP` use the same twin model and the same `S`.
+- **Direction:** the primary analysis is signed (the recipient's belief that the patient has diabetes goes up). A two-sided version, `|TOT| − REP`, is secondary.
+- **Not a claim:** the cell terms are saturated, so within each cell the weighted mean of `P(D | a, z)` equals `P(D | a)`. Whenever income or pills carry any information, some people therefore have `KNOW > 0` automatically. Only sizes and shares above a threshold are empirical.
+
+## §4 Estimation and uncertainty
+
+- **Fitting:** `statsmodels` GLM Binomial with `freq_weights = w / mean(w)`. Only point estimates are used.
+- **Twin fit:** the twin model is fitted once on the full weights, as a deployed system would be. In each replicate only the rich models are refitted.
+- **Confidence intervals:** Fay's balanced repeated replication.
+  - Hadamard matrix `H = scipy.linalg.hadamard(16)`, ρ = 0.5, 16 replicates (rows `r = 0..15`).
+  - Strata sorted by `SDMVSTRA` (173–187) map to columns `k = 1..15`. Column 0 (all ones) is not used.
+  - In replicate `r` and stratum `k`, the selected PSU (`SDMVPSU = 1` if `H[r, k] = +1`, else `SDMVPSU = 2`) gets weight × (2 − ρ) = 1.5, and the other PSU gets × ρ = 0.5. No weight is set to zero.
+  - Each replicate recomputes every statistic (rich-model fits, weighted shares and quantiles) with the replicate weights. The twin's decisions (`S`, `REP`, `rep` and `P(D | a)`) stay fixed.
+  - `V = Σ_r (θ_r − θ̂)² / (16 (1 − ρ)²)`.
+  - CI: `θ̂ ± t_{15, 0.975} · √V` (t = 2.131; 15 degrees of freedom = 30 PSUs − 15 strata). Gaps in bits are converted to factors with `2^x` after the CI is computed.
+  - Odds ratios on the log scale, proportions on the logit scale.
+- **Weighted quantiles:** SAS definition, as in `statsmodels` `DescrStatsW.quantile`.
+
+## §5 Claim and decision rule (draft)
+
+- **Population:** US civilian non-institutionalised adults aged 20 and over, 2021–2023, complete cases (§1).
+- **Default limit:** `B = 1`, with the filter order from §2 and the twin fitted once (§4).
+- **Statistic:** `Q95(Δ)`, the weighted 95th percentile of the signed gap (§3), not the mean of the worst 5%.
+- **Decision:**
+  - **supported** if the lower 95% CI bound of `Q95(Δ)` is ≥ 1 bit. That is, the data support that for at least 5% of adults the real odds are at least twice the largest odds the twin reported;
+  - **refuted** if the upper bound is < 1 bit;
+  - **inconclusive** otherwise.
+- **Also reported:**
+  - the median and `Q95` of `Δ`, in bits and as `F = 2^Δ`;
+  - the share with `Δ ≥ 1`;
+  - the two-sided version `|TOT| − REP` and the quantiles of `|KNOW|`;
+  - the bound gap `ε_AZ(S; a, z) − ε_A(S; a)`, where `ε_AZ(S; a, z) = max over r_S of |log2 [odds(D | a, z, r_S) / odds(D | a, z)]|` is the §2 bound computed with the rich model, measured from the rich starting point `P(D | a, z)` (so it does not include `KNOW`), and the share with `ε_AZ > B`;
+  - the quantiles of each part of the split;
+  - the share with `KNOW ≥ 1` (extra knowledge alone exceeds the whole default limit);
+  - the share of withheld releases at each limit.
+
+An exploratory run was made while these definitions were being set. This is stated with the results.
+
+## §6 Synthetic population (demo only)
+
+The synthetic population is used only for the demo, never for results.
+
+**Sequential draws** with a fixed seed, fitted on NHANES with `WTPH2YR`:
+1. exact age and sex;
+2. income group given the cell;
+3. pills given cell and income;
+4. diabetes given cell, income and pills;
+5. BMI indicator given all of the above;
+6. blood-pressure indicator given all of the above;
+7. cholesterol indicator given all of the above.
+
+**What is published:** only aggregate parameters and the sampled file, with no NHANES identifiers.
+
+**Check:** with N ≈ 20,000 synthetic people, each of these must fall within its NHANES 95% confidence interval from §4: the prevalence of diabetes, pills, low income and each of the three indicators; the odds ratios for low income and for pills (adjusted for the age and sex cell); and the odds ratio of diabetes for each indicator.
