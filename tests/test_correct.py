@@ -42,8 +42,8 @@ class HandCorrectTest(unittest.TestCase):
         self.assertAlmostEqual(row["p_twin_max"], leakage.max_probability(sigmoid(-2), 0.8))
         self.assertAlmostEqual(row["p_real"], sigmoid(-2 + 2.3 * math.log(2)), places=12)
         line = correct.explain(row)
-        self.assertIn("insurer: under the model, a recipient who knows low income and "
-                      "blood-pressure pills has odds 2.83x the largest odds the twin reported "
+        self.assertIn("insurer: under the model, a recipient who knows the patient has low "
+                      "income and takes blood-pressure pills has odds 2.83x the largest odds the twin reported "
                       "(model estimate of what it could infer: 40.0% chance of diabetes; the "
                       "twin's bound allows at most 19.1%)", line)
         self.assertNotIn("your chance", line)
@@ -53,7 +53,8 @@ class HandCorrectTest(unittest.TestCase):
             self.assertAlmostEqual(row["know"], 0.0, places=12)
             self.assertAlmostEqual(row["delta"], 0.0, places=12)
             self.assertAlmostEqual(row["p_real"], row["p_twin_max"], places=12)
-            self.assertIn("does not take this recipient past the twin's bound (one-sided",
+            self.assertIn("a recipient who knows the patient has high income and does not "
+                          "take blood-pressure pills stays within the twin's bound (one-sided",
                           correct.explain(row))
 
     def test_all_recipients_and_table(self):
@@ -65,7 +66,7 @@ class HandCorrectTest(unittest.TestCase):
         flat = " ".join(table.split())  # wrapped lines joined back
         for recipient in config.RECIPIENTS:
             self.assertIn(f"{recipient}: under the model", flat)
-        self.assertIn("(not your own chance)", flat)
+        self.assertIn("(not this patient's actual risk)", flat)
 
     def test_matches_decompose(self):
         person = {**YOUNG, "income_group": "low", "bp_pills": 1}

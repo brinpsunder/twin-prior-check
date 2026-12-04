@@ -82,13 +82,14 @@ def correct(path, bank, income, pills, recipients=None, head=None, limit=None):
 
 def explain(row):
     """One plain-language line for a row of correct()."""
-    known = f"{row['income']} income and {'' if row['pills'] else 'no '}blood-pressure pills"
+    pills = "takes" if row["pills"] else "does not take"
+    known = f"the patient has {row['income']} income and {pills} blood-pressure pills"
     numbers = (f"model estimate of what it could infer: {row['p_real']:.1%} chance of "
                f"diabetes; the twin's bound allows at most {row['p_twin_max']:.1%}")
     if row["factor"] <= 1:
-        return (f"{row['recipient']}: under the model, knowing {known} does not take this "
-                f"recipient past the twin's bound (one-sided; odds {row['factor']:.2f}x the "
-                f"largest odds the twin reported; {numbers}).")
+        return (f"{row['recipient']}: under the model, a recipient who knows {known} stays "
+                f"within the twin's bound (one-sided; odds {row['factor']:.2f}x the largest "
+                f"odds the twin reported; {numbers}).")
     return (f"{row['recipient']}: under the model, a recipient who knows {known} has odds "
             f"{row['factor']:.2f}x the largest odds the twin reported ({numbers}).")
 
@@ -112,7 +113,7 @@ def format_table(rows, width=text.WIDTH):
         "REL: what the releases add on top; TOT = KNOW + REL; gap = TOT - REP; "
         "F = 2^gap; eps_AZ: the twin's bound recomputed with income and pills known; "
         "P twin: largest chance of diabetes the twin's bound allows; P model: model "
-        "estimate of what a recipient who knows this could infer (not your own chance).", width)
+        "estimate of what a recipient who knows this could infer (not this patient's actual risk).", width)
     for row in rows:
         lines += text.wrap(explain(row), width)
     return "\n".join(lines)
