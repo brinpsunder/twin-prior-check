@@ -11,6 +11,7 @@ RESULTS_DIR = ROOT / "results"           # aggregate results only
 NHANES_URL = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/{name}.xpt"
 NHANES_DOC_URL = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/{name}.htm"
 NHANES_FILES = ("DEMO_L", "DIQ_L", "GHB_L", "BPQ_L", "BMX_L", "BPXO_L", "TCHOL_L")
+NHANES_STRATA = tuple(range(173, 188))  # SDMVSTRA, 2 PSUs each (DEMO_L codebook)
 
 # What a recipient knows about the patient
 BASE_KNOWLEDGE = ("age", "sex")            # what the twin's bound assumes
@@ -32,3 +33,8 @@ DIASTOLIC_CUTOFF = 90.0      # mean of BPXODI1-3 (mmHg) at or above: high_bp = 1
 CHOL_CUTOFF = 240.0          # LBXTC (mg/dL) at or above: high_chol = 1
 INCOME_LOW = 1.3             # INDFMPIR below this: income_group "low"
 INCOME_HIGH = 3.5            # INDFMPIR at or above this: income_group "high"
+
+# Definition: docs/method.md
+# Age bands (years, inclusive) crossed with sex give 10 age x sex cells.
+AGE_BANDS = ((20, 39), (40, 49), (50, 59), (60, 69), (70, 80))
+OLD_AGE = 60                 # "old" flag: age >= 60, used in release interactions
