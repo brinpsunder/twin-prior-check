@@ -9,7 +9,7 @@ is computed from a log that does not check out.
 """
 import json
 
-from twinprior import leakage, ledger, models, verify
+from twinprior import leakage, ledger, models, text, verify
 
 INCOME_GROUPS = ("low", "middle", "high")
 
@@ -93,22 +93,26 @@ def explain(row):
             f"{row['factor']:.2f}x the largest odds the twin reported ({numbers}).")
 
 
-def format_table(rows):
-    """Correction table (bits unless marked) and one explanation line per recipient."""
-    header = (f"{'recipient':<14}{'REP':>7}{'KNOW':>7}{'REL':>7}{'TOT':>7}{'gap':>7}{'F':>7}"
-              f"{'eps_AZ':>8}{'P twin':>8}{'P model':>8}  released")
-    lines = [header]
+def format_table(rows, width=text.WIDTH):
+    """Correction table (bits unless marked, 80 characters wide), then the released values,
+    a legend and one explanation per recipient, wrapped at width."""
+    lines = [f"{'recipient':<14}{'REP':>7}{'KNOW':>7}{'REL':>7}{'TOT':>7}{'gap':>7}{'F':>7}"
+             f"{'eps_AZ':>8}{'P twin':>8}{'P model':>8}"]
     for row in rows:
-        released = ",".join(f"{k}={v}" for k, v in row["values"].items()) or "-"
         lines.append(
             f"{row['recipient']:<14}{row['REP']:>7.2f}{row['know']:>7.2f}{row['rel']:>7.2f}"
             f"{row['tot']:>7.2f}{row['delta']:>7.2f}{row['factor']:>7.2f}"
-            f"{row['bound_rich']:>8.2f}{row['p_twin_max']:>8.1%}{row['p_real']:>8.1%}  {released}")
+            f"{row['bound_rich']:>8.2f}{row['p_twin_max']:>8.1%}{row['p_real']:>8.1%}")
+    for row in rows:
+        released = ", ".join(f"{k}={v}" for k, v in row["values"].items()) or "nothing"
+        lines += text.wrap(f"released to {row['recipient']}: {released}", width)
     lines.append("")
-    lines.append("REP: bound the twin reported; KNOW: what income and pills alone reveal; "
-                 "REL: what the releases add on top; TOT = KNOW + REL; gap = TOT - REP; "
-                 "F = 2^gap; eps_AZ: the twin's bound recomputed with income and pills known; "
-                 "P twin: largest chance of diabetes the twin's bound allows; P model: model "
-                 "estimate of what a recipient who knows this could infer (not your own chance).")
-    lines += [explain(row) for row in rows]
+    lines += text.wrap(
+        "REP: bound the twin reported; KNOW: what income and pills alone reveal; "
+        "REL: what the releases add on top; TOT = KNOW + REL; gap = TOT - REP; "
+        "F = 2^gap; eps_AZ: the twin's bound recomputed with income and pills known; "
+        "P twin: largest chance of diabetes the twin's bound allows; P model: model "
+        "estimate of what a recipient who knows this could infer (not your own chance).", width)
+    for row in rows:
+        lines += text.wrap(explain(row), width)
     return "\n".join(lines)

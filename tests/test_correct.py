@@ -60,8 +60,12 @@ class HandCorrectTest(unittest.TestCase):
         rows = correct.correct(self.path, BANK, "middle", 1)
         self.assertEqual([r["recipient"] for r in rows], list(config.RECIPIENTS))
         table = correct.format_table(rows)
-        self.assertIn("insurer", table)
-        self.assertIn("bmi_over_30=1,high_chol=0", table)
+        self.assertIn("released to insurer: bmi_over_30=1, high_chol=0", table)
+        self.assertTrue(all(len(line) <= 88 for line in table.split("\n")), msg=table)
+        flat = " ".join(table.split())  # wrapped lines joined back
+        for recipient in config.RECIPIENTS:
+            self.assertIn(f"{recipient}: under the model", flat)
+        self.assertIn("(not your own chance)", flat)
 
     def test_matches_decompose(self):
         person = {**YOUNG, "income_group": "low", "bp_pills": 1}
