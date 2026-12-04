@@ -71,9 +71,8 @@ class VerifyTest(unittest.TestCase):
         self.assertIn("order: bmi_over_30, high_bp, high_chol (the default order of "
                       "docs/method.md §2)", lines)
         self.assertIn("limit: 1 bit", lines)
-        self.assertTrue(lines[3].startswith("  insurer, health_app, family_member: released "
-                                            "bmi_over_30, high_chol; reported bound"), lines)
-        self.assertEqual(lines[4:], ["    REP 0.80 bits"])
+        self.assertEqual(lines[3:], ["  insurer, health_app, family_member: released "
+                                     "bmi_over_30, high_chol; REP 0.80 bits"])
         self.assertTrue(all(len(line) <= text.WIDTH for line in lines))
 
     def test_describe_keeps_different_recipients_apart(self):
@@ -81,9 +80,8 @@ class VerifyTest(unittest.TestCase):
         result.recipients["health_app"] = {"released": ["high_chol"], "REP": 0.3}
         lines = verify.describe(result, width=200)
         self.assertEqual(lines[3:], [
-            "  insurer, family_member: released bmi_over_30, high_chol; reported bound REP "
-            "0.80 bits",
-            "  health_app: released high_chol; reported bound REP 0.30 bits"])
+            "  insurer, family_member: released bmi_over_30, high_chol; REP 0.80 bits",
+            "  health_app: released high_chol; REP 0.30 bits"])
 
     def test_report_wraps_problems(self):
         result = verify.verify(self.path, "f" * 64)
@@ -113,7 +111,7 @@ class VerifyTest(unittest.TestCase):
         problems = self.problems(self.records, forge=False)
         self.assertProblem(problems, "line 4: stored hash does not match its contents")
         self.assertProblem(problems, "line 4: insurer high_chol: logged bound 0.5 bits, "
-                                     "recomputed 0.8")
+                                     "recomputed 0.8 bits")
 
     def test_deleted_middle_line(self):
         del self.records[4]
@@ -165,7 +163,7 @@ class VerifyTest(unittest.TestCase):
         self.records[4]["data"]["bound"] = 0.91
         problems = self.problems(self.records)
         self.assertEqual(problems,
-                         ["line 5: health_app bmi_over_30: logged bound 0.91 bits, recomputed 0.8"])
+                         ["line 5: health_app bmi_over_30: logged bound 0.91 bits, recomputed 0.8 bits"])
 
     def test_forged_chain_fails_kept_head(self):
         self.records[1]["time"] = "2030-01-01T00:00:00+00:00"
@@ -178,8 +176,8 @@ class VerifyTest(unittest.TestCase):
         self.records[2]["data"]["spent"] = 0.3
         problems = self.problems(self.records)
         self.assertEqual(problems, [
-            "line 2: insurer bmi_over_30: logged cost 0.3 bits, recomputed 0.8",
-            "line 3: insurer high_bp: logged spent 0.3 bits, recomputed 0.8"])
+            "line 2: insurer bmi_over_30: logged cost 0.3 bits, recomputed 0.8 bits",
+            "line 3: insurer high_bp: logged spent 0.3 bits, recomputed 0.8 bits"])
 
     def test_denied_turned_into_release(self):
         self.records[2]["kind"] = "release"
@@ -241,7 +239,7 @@ class VerifyTest(unittest.TestCase):
                 item["params"][item["columns"].index("bmi_over_30")] = 0.0
         problems = self.problems(self.records)
         self.assertProblem(problems, "line 2: insurer bmi_over_30: logged bound 0.8 bits, "
-                                     "recomputed 0")
+                                     "recomputed 0 bits")
 
     def test_bad_setup(self):
         def models_of(d):

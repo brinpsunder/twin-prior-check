@@ -193,7 +193,7 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
             shared.setdefault(name, (data["value"], recipient))
         if abs(data["bound"] - total) > TOLERANCE:
             problems.append(f"{where}: logged bound {_fmt(data['bound'])} bits, "
-                            f"recomputed {_fmt(total)}")
+                            f"recomputed {_fmt(total)} bits")
         if account.allows(total):
             cost = account.charge_to(total)
         else:
@@ -203,7 +203,7 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
             account.spent = max(account.spent, total)
         if abs(data["cost"] - cost) > TOLERANCE:
             problems.append(f"{where}: logged cost {_fmt(data['cost'])} bits, "
-                            f"recomputed {_fmt(cost)}")
+                            f"recomputed {_fmt(cost)} bits")
         if data["spent"] > limit:
             problems.append(f"{where}: logged spent {_fmt(data['spent'])} bits "
                             f"is over the limit {_fmt(limit)}")
@@ -211,13 +211,13 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
     else:
         if abs(data["bound_if_released"] - total) > TOLERANCE:
             problems.append(f"{where}: logged bound if released {_fmt(data['bound_if_released'])}"
-                            f" bits, recomputed {_fmt(total)}")
+                            f" bits, recomputed {_fmt(total)} bits")
         if account.allows(total):
             problems.append(f"{where}: denied, but bound {_fmt(total)} bits fits the limit "
                             f"{_fmt(limit)} (spent {_fmt(account.spent)})")
     if abs(data["spent"] - account.spent) > TOLERANCE:
         problems.append(f"{where}: logged spent {_fmt(data['spent'])} bits, "
-                        f"recomputed {_fmt(account.spent)}")
+                        f"recomputed {_fmt(account.spent)} bits")
     return problems
 
 
@@ -318,7 +318,7 @@ def describe(result, width=text.WIDTH):
         groups.setdefault((tuple(item["released"]), item["REP"]), []).append(name)
     for (released, rep), names in groups.items():
         lines += text.wrap(f"{', '.join(names)}: released {', '.join(released) or 'nothing'}; "
-                           f"reported bound REP {rep:.2f} bits", width, indent="  ")
+                           f"REP {rep:.2f} bits", width, indent="  ")
     return lines
 
 
