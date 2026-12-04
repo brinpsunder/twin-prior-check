@@ -5,6 +5,53 @@ import sys
 COMMANDS = ("demo", "verify", "correct", "results", "synth")
 
 
+def run_verify(argv):
+    """python -m twinprior verify LOG [--head HASH] [--limit BITS]; exit 0 only if it checks out."""
+    from twinprior import verify
+
+    parser = argparse.ArgumentParser(prog="twinprior verify")
+    parser.add_argument("log", help="the twin's log file (JSON Lines)")
+    parser.add_argument("--head", help="head hash kept from earlier")
+    parser.add_argument("--limit", type=float, help="the limit in bits you agreed to")
+    args = parser.parse_args(argv)
+    result = verify.verify(args.log, args.head, args.limit)
+    if result.ok:
+        print(f"OK: {result.records} records, chain intact, all bounds recomputed")
+        for line in verify.describe(result):
+            print(line)
+        print(f"head: {result.head}")
+        return 0
+    count = len(result.problems)
+    print(f"FAILED: {count} problem{'' if count == 1 else 's'}")
+    for problem in result.problems:
+        print(f"  {problem}")
+    return 1
+
+
+def run_correct(argv):
+    """python -m twinprior correct LOG --income low --pills 1 --models MODELS.json."""
+    from twinprior import correct
+
+    parser = argparse.ArgumentParser(prog="twinprior correct")
+    parser.add_argument("log", help="the twin's log file (JSON Lines)")
+    parser.add_argument("--recipient", help="one recipient (default: all in the log)")
+    parser.add_argument("--income", required=True, choices=correct.INCOME_GROUPS)
+    parser.add_argument("--pills", required=True, type=int, choices=(0, 1))
+    parser.add_argument("--models", required=True,
+                        help="JSON model bank with twin and rich models (ModelBank.to_dict)")
+    parser.add_argument("--head", help="head hash kept from earlier")
+    args = parser.parse_args(argv)
+    try:
+        rows = correct.correct(args.log, correct.load_bank(args.models), args.income,
+                               args.pills, [args.recipient] if args.recipient else None,
+                               args.head)
+    except (OSError, KeyError, TypeError, ValueError, OverflowError) as error:
+        print(f"cannot correct: {error}")
+        return 1
+    print(correct.format_table(rows))
+    return 0
+
+
 def _synth(rest):
     if rest:
         print(f"synth takes no arguments, got: {' '.join(rest)}")
@@ -13,7 +60,7 @@ def _synth(rest):
     return synth.main()
 
 
-HANDLERS = {"synth": _synth}
+HANDLERS = {"verify": run_verify, "correct": run_correct, "synth": _synth}
 
 
 def main(argv=None):

@@ -43,6 +43,7 @@ The twin assumes that a recipient knows only the age and sex cell `a`. Log-odds:
 - **Filter:** start with `S = ∅` (`ε_A(∅; a) = 0`) and go in fixed order BMI → blood pressure → cholesterol. Indicator `j` is released (`S ← S ∪ {j}`) if `ε_A(S ∪ {j}; a) ≤ B`; otherwise it is withheld and the filter moves on to the next indicator.
   - Limits: `B` = 0.5 (strict), 1 (default: odds may at most double) and 2 bits (loose).
 - **Reported number:** `REP = ε_A(S; a)`. This is what the patient sees and what `verify` recomputes.
+- **Log:** the twin's log stores the age and sex cell `a`, not the exact age, because every bound depends only on `a`.
 
 ## §3 What the recipient can really infer
 
