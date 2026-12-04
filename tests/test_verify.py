@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from tests.fake_data import fake_frame, hand_bank
-from twinprior import config, leakage, ledger, models, twin, verify
+from twinprior import config, leakage, ledger, models, text, twin, verify
 
 YOUNG = {"age": 35, "sex": 1, "bmi_over_30": 1, "high_bp": 0, "high_chol": 1}
 
@@ -70,12 +70,31 @@ class VerifyTest(unittest.TestCase):
                       lines)
         self.assertIn("order: bmi_over_30, high_bp, high_chol (the default order of "
                       "docs/method.md §2)", lines)
-        self.assertIn("  insurer: released bmi_over_30, high_chol; reported bound REP 0.80 bits",
-                      lines)
+        self.assertIn("limit: 1 bit", lines)
+        self.assertTrue(lines[3].startswith("  insurer, health_app, family_member: released "
+                                            "bmi_over_30, high_chol; reported bound"), lines)
+        self.assertEqual(lines[4:], ["    REP 0.80 bits"])
+        self.assertTrue(all(len(line) <= text.WIDTH for line in lines))
+
+    def test_describe_keeps_different_recipients_apart(self):
+        result = verify.verify(self.path)
+        result.recipients["health_app"] = {"released": ["high_chol"], "REP": 0.3}
+        lines = verify.describe(result, width=200)
+        self.assertEqual(lines[3:], [
+            "  insurer, family_member: released bmi_over_30, high_chol; reported bound REP "
+            "0.80 bits",
+            "  health_app: released high_chol; reported bound REP 0.30 bits"])
+
+    def test_report_wraps_problems(self):
+        result = verify.verify(self.path, "f" * 64)
+        lines = verify.report(result)
+        self.assertEqual(lines[0], "FAILED: 1 problem")
+        self.assertTrue(all(len(line) <= text.WIDTH for line in lines), msg=lines)
+        self.assertIn("f" * 64, " ".join(lines))  # the full hash, never split
 
     def test_agreed_limit(self):
         self.assertEqual(verify.verify(self.path, limit=2.0).problems,
-                         ["line 1: the log's limit is 1 bits, but the agreed limit is 2 bits"])
+                         ["line 1: the log's limit is 1 bit, but the agreed limit is 2 bits"])
 
     def test_other_order_is_named(self):
         path = Path(self.tmp.name) / "other.jsonl"

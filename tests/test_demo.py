@@ -36,13 +36,14 @@ class DemoTest(unittest.TestCase):
 
     def test_runs_end_to_end(self):
         self.assertEqual(self.code, 0)
-        self.assertIn("fictional", self.out)
-        self.assertIn("OK: 10 records, chain intact, all bounds recomputed", self.out)
-        self.assertEqual(self.out.count("FAILED:"), 2)
-        self.assertIn("the kept head is not in the log", self.out)
-        self.assertRegex(self.out, r"logged bound [0-9.]+ bits, recomputed")
-        self.assertIn("insurer: under the model", self.out)
-        self.assertIn("python -m twinprior correct", self.out)
+        flat = " ".join(self.out.split())  # wrapped lines joined back
+        self.assertIn("fictional", flat)
+        self.assertIn("OK: 10 records, chain intact, all bounds recomputed", flat)
+        self.assertEqual(flat.count("FAILED:"), 2)
+        self.assertIn("the kept head is not in the log", flat)
+        self.assertRegex(flat, r"logged bound [0-9.]+ bits, recomputed")
+        self.assertIn("insurer: under the model", flat)
+        self.assertIn("python -m twinprior correct", flat)
 
     def test_same_output_every_run(self):
         self.assertEqual(self.code_again, 0)
