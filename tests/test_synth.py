@@ -80,7 +80,7 @@ class SynthTest(unittest.TestCase):
         X = synth._design(big, synth._cell_dummies(big), dict(synth.STEPS)["bp_pills"])
         self.assertEqual(list(X.columns), model["columns"])
         refit = survey.fit_logit(X, big["bp_pills"], np.ones(len(big)))
-        np.testing.assert_allclose(np.asarray(refit), np.asarray(model["params"]), atol=0.25)
+        np.testing.assert_allclose(np.asarray(refit), np.asarray(model["params"]), atol=0.1)
 
     def test_follows_the_fitted_model(self):
         # With many people the drawn diabetes share is close to the weighted one.
