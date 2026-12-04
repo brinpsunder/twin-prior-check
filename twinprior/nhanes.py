@@ -79,7 +79,7 @@ def read_xpt(path):
     pandas reads a stored zero as about 5.4e-79 (an artefact of the IBM
     floating point format in XPORT files); such values are set back to 0.
     """
-    frame = pd.read_sas(path, format="xport")
+    frame = pd.read_sas(path, format="xport", encoding="infer")
     for column in frame.columns:
         if pd.api.types.is_float_dtype(frame[column]):
             frame.loc[frame[column].abs() < 1e-70, column] = 0.0
