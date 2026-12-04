@@ -12,16 +12,16 @@ $(VENV)/.installed: requirements.txt
 	touch $@
 
 demo: venv
-	$(PY) -m twinprior demo
+	@$(PY) -m twinprior demo
 
 results: venv
-	$(PY) -m twinprior results
+	@$(PY) -m twinprior results
 
 synth: venv
-	$(PY) -m twinprior synth
+	@$(PY) -m twinprior synth
 
 test: venv
-	$(PY) -m unittest discover -s tests -t .
+	@$(PY) -m unittest discover -s tests -t .
 
 clean:
 	rm -rf out
