@@ -48,17 +48,26 @@ def run_correct(argv):
     return 0
 
 
-HANDLERS = {"verify": run_verify, "correct": run_correct}
+def _synth(rest):
+    if rest:
+        print(f"synth takes no arguments, got: {' '.join(rest)}")
+        return 2
+    from twinprior import synth
+    return synth.main()
+
+
+HANDLERS = {"verify": run_verify, "correct": run_correct, "synth": _synth}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="twinprior")
     parser.add_argument("command", choices=COMMANDS)
     args, rest = parser.parse_known_args(argv)
-    if args.command in HANDLERS:
-        return HANDLERS[args.command](rest)
-    print(f"'{args.command}' is not implemented yet.")
-    return 1
+    handler = HANDLERS.get(args.command)
+    if handler is None:
+        print(f"'{args.command}' is not implemented yet.")
+        return 1
+    return handler(rest)
 
 
 if __name__ == "__main__":
