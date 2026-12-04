@@ -88,7 +88,7 @@ The recipient also knows `z` = (income group, blood-pressure pills).
   - the median and `Q95` of `Δ`, in bits and as `F = 2^Δ`;
   - the share with `Δ ≥ 1`;
   - the two-sided version `|TOT| − REP` and the quantiles of `|KNOW|`;
-  - the bound gap `ε_AZ(S; a, z) − ε_A(S; a)`, where `ε_AZ` is the §2 bound computed with the rich model, and the share with `ε_AZ > B`;
+  - the bound gap `ε_AZ(S; a, z) − ε_A(S; a)`, where `ε_AZ(S; a, z) = max over r_S of |log2 [odds(D | a, z, r_S) / odds(D | a, z)]|` is the §2 bound computed with the rich model, measured from the rich starting point `P(D | a, z)` (so it does not include `KNOW`), and the share with `ε_AZ > B`;
   - the quantiles of each part of the split;
   - the share with `KNOW ≥ 1` (extra knowledge alone exceeds the whole default limit);
   - the share of withheld releases at each limit.
