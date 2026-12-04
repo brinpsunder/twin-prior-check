@@ -139,7 +139,7 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
           "matter, not a typical case.")
     _tell(f"{person_id}: {sex}, aged {band[0]}-{band[1]}; {values} (fictional)")
     _tell(f"high_bp: measured at or above {config.SYSTOLIC_CUTOFF:g}/"
-          f"{config.DIASTOLIC_CUTOFF:g} at the exam, so a patient on pills can have 0.")
+          f"{config.DIASTOLIC_CUTOFF:g} mmHg at the exam; pills can keep it at 0.")
 
     _step(4, f"The twin shares with {len(config.RECIPIENTS)} recipients "
              f"(limit {text.bits(limit)}: odds may at most double)")
@@ -148,7 +148,7 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     shared = twin.share(bank, patient, log, clock=ledger.fixed_clock())
     head = shared["head"]
     _tell("Bound: the twin's worst-case change in a recipient's odds of diabetes, in bits. "
-          "An indicator is shared only if it stays within the limit. Hash-chained log:")
+          "An indicator is shared only if the bound stays within the limit. Log:")
     _say(f"  {_shown(log)}")
     _say(twin.format_summary(shared["recipients"], INNER),
          "Head hash (of the last record), kept by the patient:",
@@ -188,7 +188,7 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     _tell(f"The twin assumed only age and sex. Suppose the {RECIPIENT} also knows the "
           f"patient's {INCOME} income and pills. Released to it: {released}.")
     _say(*text.wrap(correct.explain(row), INNER))
-    _tell("Model estimates on fictional people. The correct command below prints the table.")
+    _tell("Model estimates on fictional people. The last command below prints the full table.")
 
     _step(8, "Try it yourself, in a shell in the project folder")
     run = "python -m twinprior"
