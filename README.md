@@ -6,23 +6,25 @@ Status: work in progress.
 
 ## Quick start
 
-Needs Python 3 and `make`. The first `make` command creates a virtual environment in `.venv` and installs `requirements.txt`.
+Needs Python 3 (tested with 3.14) and `make`. The first `make` command creates a virtual environment in `.venv` and installs `requirements.txt`.
 
 - `make test` runs the tests (no download).
-- `make demo` runs a short walkthrough on the synthetic population in `data/synthetic/` (no download, a few seconds). It writes to `out/demo/`, and the output is the same on every run. You will see:
+- `make demo` runs a short walkthrough on the synthetic population in `data/synthetic/` (no download, a few seconds). It writes to `out/demo/`. On one machine the output is the same on every run; fitted numbers, and so the hashes, may differ slightly across platforms. You will see:
   - one fictional patient, and the model bank saved to `out/demo/models.json`;
   - the twin sharing the patient's indicators with an insurer, a health app and a family member, with the bound it reports for each and a head hash to keep;
   - `verify` passing on the log and failing on two edited copies;
   - `correct` showing how far the twin's number is off for an insurer that also knows the patient's income group and blood-pressure pills.
-- `make synth` rebuilds the synthetic population from NHANES (downloads the NHANES files first).
+- `make synth` rebuilds the synthetic population from NHANES (downloads the NHANES files first). It overwrites `data/synthetic/`, so the demo would then show other people and numbers.
 - `make results` will compute the main estimates on NHANES; it is not implemented yet.
 
-Check and correct a log yourself (`make demo` prints these with the real file name and head hash):
+Check and correct a log yourself, from the project folder (`make demo` prints these with the real file name and head hash):
 
 ```
-.venv/bin/python -m twinprior verify out/demo/PERSON.jsonl --head HEAD --limit 1
-.venv/bin/python -m twinprior correct out/demo/PERSON.jsonl --head HEAD --limit 1 \
-    --income low --pills 1 --models out/demo/models.json --recipient insurer
+source .venv/bin/activate
+HEAD=<head hash printed by make demo>
+python -m twinprior verify out/demo/PERSON.jsonl --head $HEAD --limit 1
+python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
+    --income low --pills 1 --recipient insurer --models out/demo/models.json
 ```
 
 ## Data
