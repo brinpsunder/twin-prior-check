@@ -8,6 +8,7 @@ from twinprior.ledger import (
     GENESIS,
     Ledger,
     LedgerError,
+    canonical,
     check_chain,
     check_head,
     fixed_clock,
@@ -38,16 +39,17 @@ def write_demo(path):
 
 
 def write_records(path, records):
-    with Path(path).open("w", encoding="utf-8") as handle:
+    with Path(path).open("w", encoding="utf-8", newline="") as handle:
         for record in records:
-            handle.write(json.dumps(record) + "\n")
+            handle.write(canonical(record) + "\n")
 
 
-def rehash(records):
+def rehash(records, renumber=True):
     """Rewrite a chain from scratch with recomputed hashes, like an attacker."""
     prev = GENESIS
     for seq, record in enumerate(records):
-        record["seq"] = seq
+        if renumber:
+            record["seq"] = seq
         record["prev"] = prev
         record["hash"] = record_hash(record)
         prev = record["hash"]
@@ -136,9 +138,38 @@ class LedgerTest(unittest.TestCase):
 
     def test_inserted_record_detected(self):
         _, records = self.demo()
-        fake = dict(records[1], data={"recipient": "insurer", "value": False})
+        fake = {"seq": 2, "kind": "release", "time": records[1]["time"],
+                "prev": records[1]["hash"],
+                "data": {"recipient": "insurer", "value": False}}
+        fake["hash"] = record_hash(fake)
         records.insert(2, fake)
-        self.assertTrue(check_chain(records))
+        problems = check_chain(records)
+        self.assertFalse(any(p.startswith("line 3:") for p in problems))
+        self.assertIn("line 4: seq is 2, expected 3", problems)
+        self.assertIn("line 4: prev does not match the hash of the record before",
+                      problems)
+
+    def test_extra_field_detected(self):
+        _, records = self.demo()
+        records[1]["note"] = "not covered by the hash"
+        self.assertEqual(check_chain(records), ["line 2: unexpected fields note"])
+
+    def test_seq_must_be_int(self):
+        _, records = self.demo()
+        records[1]["seq"] = True
+        records[2]["seq"] = 2.0
+        problems = check_chain(rehash(records, renumber=False))
+        self.assertEqual(problems, ["line 2: seq is True, expected 1",
+                                    "line 3: seq is 2.0, expected 2"])
+
+    def test_second_setup_rejected(self):
+        ledger, records = self.demo()
+        records[2]["kind"] = "setup"
+        problems = check_chain(rehash(records))
+        self.assertEqual(problems,
+                         ["line 3: 'setup' is only allowed as the first record"])
+        with self.assertRaises(ValueError):
+            ledger.append("setup", SETUP)
 
     def test_unknown_kind_and_missing_fields_detected(self):
         _, records = self.demo()
@@ -181,6 +212,55 @@ class LedgerTest(unittest.TestCase):
         with self.assertRaises(LedgerError):
             Ledger(self.path)
 
+    def test_check_head_without_hash(self):
+        ledger, records = self.demo()
+        del records[-1]["hash"]
+        self.assertEqual(check_head(records, ledger.head()),
+                         ["the last record has no hash"])
+
+    def test_refuses_missing_final_newline(self):
+        self.demo()
+        text = self.path.read_text(encoding="utf-8")
+        self.path.write_text(text.rstrip("\n"), encoding="utf-8")
+        self.assertEqual(len(read(self.path)), 4)
+        with self.assertRaises(LedgerError):
+            Ledger(self.path)
+
+    def replace_line(self, number, new_text):
+        lines = self.path.read_text(encoding="utf-8").splitlines(keepends=True)
+        lines[number - 1] = new_text
+        self.path.write_text("".join(lines), encoding="utf-8")
+
+    def test_duplicate_key_rejected(self):
+        _, records = self.demo()
+        line = canonical(records[1])
+        fake = '{"data":{"value":false},' + line[1:] + "\n"
+        self.assertEqual(json.loads(fake), records[1])
+        self.replace_line(2, fake)
+        with self.assertRaises(LedgerError):
+            read(self.path)
+
+    def test_reformatted_line_rejected(self):
+        _, records = self.demo()
+        line = canonical(records[2])
+        variants = (
+            json.dumps(records[2], sort_keys=True),
+            line + "\r",
+            line.replace('"family"', '"f\\u0061mily"'),
+        )
+        for text in variants:
+            self.assertEqual(json.loads(text), records[2])
+            self.replace_line(3, text + "\n")
+            with self.assertRaises(LedgerError):
+                read(self.path)
+
+    def test_overflowing_number_rejected(self):
+        _, records = self.demo()
+        line = canonical(records[3]).replace('"bound":1e-07', '"bound":1e999')
+        self.replace_line(4, line + "\n")
+        with self.assertRaises(LedgerError):
+            read(self.path)
+
     def test_refuses_truncated_line(self):
         self.demo()
         text = self.path.read_text(encoding="utf-8")
@@ -213,6 +293,18 @@ class LedgerTest(unittest.TestCase):
         self.path.write_text('{"seq": NaN}\n', encoding="utf-8")
         with self.assertRaises(LedgerError):
             read(self.path)
+
+    def test_rejected_append_keeps_clock(self):
+        ledger = Ledger(self.path, clock=fixed_clock())
+        ledger.append("setup", SETUP)
+        with self.assertRaises(ValueError):
+            ledger.append("release", {"bound": math.nan})
+        record = ledger.append("release", {"bound": 0.5})
+        self.assertEqual(record["time"], "2026-01-01T00:00:01+00:00")
+
+    def test_fixed_clock_needs_whole_seconds(self):
+        with self.assertRaises(TypeError):
+            fixed_clock(step_seconds=0.5)
 
     def test_unknown_kind_rejected_on_append(self):
         ledger = Ledger(self.path)
