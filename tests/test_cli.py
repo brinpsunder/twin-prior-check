@@ -26,7 +26,8 @@ class CliTest(unittest.TestCase):
     def test_stub_commands_parse(self):
         for command in COMMANDS:
             if command not in HANDLERS:
-                self.assertEqual(main([command]), 1)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(main([command]), 1)
 
     def test_synth_dispatches(self):
         with mock.patch("twinprior.synth.main", return_value=0) as run:
