@@ -1,0 +1,34 @@
+"""Paths, NHANES file names, variable roles and cut-offs in one place."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW_DIR = ROOT / "data" / "raw"          # downloaded NHANES files, never committed
+SYNTH_DIR = ROOT / "data" / "synthetic"  # small synthetic population for the demo
+OUT_DIR = ROOT / "out"                   # demo output, never committed
+RESULTS_DIR = ROOT / "results"           # aggregate results only
+
+# NHANES August 2021 - August 2023 (file suffix _L)
+NHANES_URL = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/{name}.xpt"
+NHANES_DOC_URL = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/{name}.htm"
+NHANES_FILES = ("DEMO_L", "DIQ_L", "GHB_L", "BPQ_L", "BMX_L", "BPXO_L", "TCHOL_L")
+
+# What a recipient knows about the patient
+BASE_KNOWLEDGE = ("age", "sex")            # what the twin's bound assumes
+EXTRA_KNOWLEDGE = ("income", "bp_pills")   # what a recipient may also know
+
+# Yes/no indicators the twin may release
+INDICATORS = ("bmi_over_30", "high_bp", "high_chol")
+RECIPIENTS = ("insurer", "health_app", "family_member")
+
+# Leakage limit: 1 bit means the recipient's odds may at most double
+DEFAULT_LIMIT_BITS = 1.0
+
+# Definition: docs/method.md
+ADULT_AGE = 20               # adults: RIDAGEYR >= 20
+DIABETES_HBA1C = 6.5         # LBXGH (%) at or above this counts as diabetes
+BMI_CUTOFF = 30.0            # BMXBMI (kg/m2) at or above this: bmi_over_30 = 1
+SYSTOLIC_CUTOFF = 140.0      # mean of BPXOSY1-3 (mmHg) at or above: high_bp = 1
+DIASTOLIC_CUTOFF = 90.0      # mean of BPXODI1-3 (mmHg) at or above: high_bp = 1
+CHOL_CUTOFF = 240.0          # LBXTC (mg/dL) at or above: high_chol = 1
+INCOME_LOW = 1.3             # INDFMPIR below this: income_group "low"
+INCOME_HIGH = 3.5            # INDFMPIR at or above this: income_group "high"
