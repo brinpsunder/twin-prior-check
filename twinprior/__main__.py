@@ -5,12 +5,23 @@ import sys
 COMMANDS = ("demo", "verify", "correct", "results", "synth")
 
 
+def _synth(_rest):
+    from twinprior import synth
+    return synth.main()
+
+
+HANDLERS = {"synth": _synth}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="twinprior")
     parser.add_argument("command", choices=COMMANDS)
-    args, _rest = parser.parse_known_args(argv)
-    print(f"'{args.command}' is not implemented yet.")
-    return 1
+    args, rest = parser.parse_known_args(argv)
+    handler = HANDLERS.get(args.command)
+    if handler is None:
+        print(f"'{args.command}' is not implemented yet.")
+        return 1
+    return handler(rest)
 
 
 if __name__ == "__main__":
