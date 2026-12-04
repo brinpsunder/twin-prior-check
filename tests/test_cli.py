@@ -109,7 +109,9 @@ class VerifyCorrectCliTest(unittest.TestCase):
         code, out = run(["correct", str(self.log), "--recipient", "insurer", "--income", "low",
                          "--pills", "1", "--models", str(self.models)])
         self.assertEqual(code, 0)
-        self.assertIn("insurer: knowing low income and blood-pressure pills", out)
+        self.assertIn("insurer: under the model, a recipient who knows low income and "
+                      "blood-pressure pills", out)
+        self.assertIn("P model", out)
         self.assertNotIn("health_app", out)
 
     def test_correct_fails_closed(self):

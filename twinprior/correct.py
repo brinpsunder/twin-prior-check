@@ -37,7 +37,9 @@ def correct(path, bank, income, pills, recipients=None, head=None):
     dicts with the leakage.decompose parts (REP, know, rel, tot, delta,
     factor, rep, part_b, slack, bound_rich) plus the recipient, released
     values, p_twin_max = the largest probability the twin's REP allows from
-    its own P(D | a), and p_real = P(D | a, z, r_S) under the rich model.
+    its own P(D | a), and p_real = P(D | a, z, r_S) under the rich model: a
+    model estimate of what a recipient who knows this could infer, not the
+    patient's own chance of having diabetes.
     Raises ValueError for bad input or a log that does not verify.
     """
     if income not in INCOME_GROUPS:
@@ -79,19 +81,20 @@ def correct(path, bank, income, pills, recipients=None, head=None):
 def explain(row):
     """One plain-language line for a row of correct()."""
     known = f"{row['income']} income and {'' if row['pills'] else 'no '}blood-pressure pills"
-    line = (f"{row['recipient']}: knowing {known}, this recipient's odds are "
-            f"{row['factor']:.2f}x the largest odds the twin reported "
-            f"(chance of diabetes {row['p_real']:.1%}; the twin said at most "
-            f"{row['p_twin_max']:.1%}).")
+    numbers = (f"model estimate of what it could infer: {row['p_real']:.1%} chance of "
+               f"diabetes; the twin's bound allows at most {row['p_twin_max']:.1%}")
     if row["factor"] <= 1:
-        line += " The twin's number holds for this recipient."
-    return line
+        return (f"{row['recipient']}: under the model, knowing {known} does not take this "
+                f"recipient past the twin's bound (one-sided; odds {row['factor']:.2f}x the "
+                f"largest odds the twin reported; {numbers}).")
+    return (f"{row['recipient']}: under the model, a recipient who knows {known} has odds "
+            f"{row['factor']:.2f}x the largest odds the twin reported ({numbers}).")
 
 
 def format_table(rows):
     """Correction table (bits unless marked) and one explanation line per recipient."""
     header = (f"{'recipient':<14}{'REP':>7}{'KNOW':>7}{'REL':>7}{'TOT':>7}{'gap':>7}{'F':>7}"
-              f"{'eps_AZ':>8}{'P twin':>8}{'P real':>8}  released")
+              f"{'eps_AZ':>8}{'P twin':>8}{'P model':>8}  released")
     lines = [header]
     for row in rows:
         released = ",".join(f"{k}={v}" for k, v in row["values"].items()) or "-"
@@ -103,7 +106,7 @@ def format_table(rows):
     lines.append("REP: bound the twin reported; KNOW: what income and pills alone reveal; "
                  "REL: what the releases add on top; TOT = KNOW + REL; gap = TOT - REP; "
                  "F = 2^gap; eps_AZ: the twin's bound recomputed with income and pills known; "
-                 "P twin: largest chance the twin's bound allows; P real: chance the recipient "
-                 "can infer.")
+                 "P twin: largest chance of diabetes the twin's bound allows; P model: model "
+                 "estimate of what a recipient who knows this could infer (not your own chance).")
     lines += [explain(row) for row in rows]
     return "\n".join(lines)

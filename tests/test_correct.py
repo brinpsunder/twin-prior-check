@@ -41,15 +41,20 @@ class HandCorrectTest(unittest.TestCase):
             self.assertAlmostEqual(row[key], value, places=12, msg=key)
         self.assertAlmostEqual(row["p_twin_max"], leakage.max_probability(sigmoid(-2), 0.8))
         self.assertAlmostEqual(row["p_real"], sigmoid(-2 + 2.3 * math.log(2)), places=12)
-        self.assertIn("insurer: knowing low income and blood-pressure pills, this recipient's "
-                      "odds are 2.83x the largest odds the twin reported", correct.explain(row))
+        line = correct.explain(row)
+        self.assertIn("insurer: under the model, a recipient who knows low income and "
+                      "blood-pressure pills has odds 2.83x the largest odds the twin reported "
+                      "(model estimate of what it could infer: 40.0% chance of diabetes; the "
+                      "twin's bound allows at most 19.1%)", line)
+        self.assertNotIn("your chance", line)
 
     def test_no_extra_knowledge_changes_nothing(self):
         for row in correct.correct(self.path, BANK, "high", 0):
             self.assertAlmostEqual(row["know"], 0.0, places=12)
             self.assertAlmostEqual(row["delta"], 0.0, places=12)
             self.assertAlmostEqual(row["p_real"], row["p_twin_max"], places=12)
-            self.assertIn("The twin's number holds", correct.explain(row))
+            self.assertIn("does not take this recipient past the twin's bound (one-sided",
+                          correct.explain(row))
 
     def test_all_recipients_and_table(self):
         rows = correct.correct(self.path, BANK, "middle", 1)
