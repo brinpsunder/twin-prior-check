@@ -29,13 +29,15 @@ def fake_frame(n=1500, seed=0, strata=3):
     return frame
 
 
-def hand_bank(bits_young, bits_old=None, const=-2.0):
+def hand_bank(bits_young, bits_old=None, const=-2.0, rich_bits=None):
     """A ModelBank with chosen effects and no data (for exact tests).
 
     bits_young / bits_old: {indicator: effect in bits} for ages < 60 / >= 60.
     Every model has const, zero cell terms and, for each released indicator,
     beta = bits_young * ln 2 and gamma = (bits_old - bits_young) * ln 2.
-    Twin and rich models are the same, so a rich recipient learns nothing more.
+    rich_bits: {column: effect in bits} for the rich models only, e.g.
+    {"bp_pills": 1.0, "high_bp_x_bp_pills": -0.5}; a column is used where the
+    model has it. Without rich_bits the rich models equal the twin models.
     """
     from twinprior import config, features, models
 
@@ -50,6 +52,10 @@ def hand_bank(bits_young, bits_old=None, const=-2.0):
             for name in released:
                 params[name] = bits_young[name] * np.log(2)
                 params[f"{name}_x_old"] = (bits_old[name] - bits_young[name]) * np.log(2)
+            if knowledge != config.BASE_KNOWLEDGE:
+                for name, value in (rich_bits or {}).items():
+                    if name in params:
+                        params[name] = value * np.log(2)
             bank[models.ModelBank.key(knowledge, released)] = models.LogitModel(
                 names, [params[name] for name in names])
     return models.ModelBank(bank)

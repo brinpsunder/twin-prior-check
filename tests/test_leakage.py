@@ -58,6 +58,59 @@ class HandBankBoundTest(unittest.TestCase):
         self.assertAlmostEqual(leakage.realised_rep(self.bank, person, INDICATORS), 0.8)
 
 
+    def test_missing_cell_raises(self):
+        for person in ({"age": float("nan"), "sex": 1}, {"age": 50, "sex": float("nan")},
+                       {"age": 50}):
+            for released in ([], ["high_bp"], INDICATORS):
+                with self.assertRaises(ValueError):
+                    leakage.bound(self.bank, person, released)
+
+    def test_missing_own_value_raises(self):
+        with self.assertRaises(ValueError):
+            leakage.realised_rep(self.bank, {**YOUNG, "high_bp": float("nan")}, ["high_bp"])
+
+
+class RichHandBankTest(unittest.TestCase):
+    """Hand-computed §3 quantities when the rich model differs from the twin."""
+
+    # Twin, young: bmi 0.8, bp 0.45, chol -0.3 bits.
+    # Rich adds pills +1 bit and high_bp x pills -0.5 bit.
+    bank = hand_bank({"bmi_over_30": 0.8, "high_bp": 0.45, "high_chol": -0.3},
+                     rich_bits={"bp_pills": 1.0, "high_bp_x_bp_pills": -0.5})
+    person = {**YOUNG, "income_group": "high", "bp_pills": 1,
+              "bmi_over_30": 1, "high_bp": 1, "high_chol": 0}
+
+    def check(self, person, released, expected):
+        d = leakage.decompose(self.bank, person, released)
+        for key, value in expected.items():
+            self.assertAlmostEqual(d[key], value, places=12, msg=key)
+
+    def test_bmi_and_bp_with_pills(self):
+        # rep = REP = 0.8 + 0.45; KNOW = 1; REL = 0.8 + 0.45 - 0.5 = 0.75
+        # bound_rich = max(|0.75|, |0.8|, |-0.05|) = 0.8
+        self.check(self.person, ["bmi_over_30", "high_bp"], {
+            "know": 1.0, "rel": 0.75, "tot": 1.75, "rep": 1.25, "REP": 1.25,
+            "delta": 0.5, "part_b": -0.5, "slack": 0.0, "factor": 2 ** 0.5,
+            "bound_rich": 0.8})
+
+    def test_bp_only_eps_az_measured_from_rich_empty_model(self):
+        # bp released with value 0: rep = 0, REP = 0.45, REL = 0, KNOW = 1.
+        # eps_AZ from P(D | a, z) is |0.45 - 0.5| = 0.05; measured from
+        # P(D | a) it would be 1.0, so this pins the docs/method.md §5 reading.
+        person = {**self.person, "high_bp": 0}
+        self.check(person, ["high_bp"], {
+            "know": 1.0, "rel": 0.0, "rep": 0.0, "REP": 0.45, "delta": 0.55,
+            "part_b": 0.0, "slack": -0.45, "bound_rich": 0.05})
+        self.assertAlmostEqual(leakage.bound(self.bank, person, ["high_bp"], RICH), 0.05,
+                               places=12)
+
+    def test_without_pills_rich_equals_twin(self):
+        person = {**self.person, "bp_pills": 0}
+        self.check(person, ["bmi_over_30", "high_bp"], {
+            "know": 0.0, "rel": 1.25, "rep": 1.25, "REP": 1.25, "delta": 0.0,
+            "bound_rich": 1.25})
+
+
 class FittedBankTest(unittest.TestCase):
     """Properties of §3 on a bank fitted to fake people."""
 

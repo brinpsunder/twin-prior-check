@@ -12,7 +12,7 @@ with what a recipient who also knows z = (income, pills) can infer.
 import itertools
 import math
 
-from twinprior import config
+from twinprior import config, features
 
 TWIN = config.BASE_KNOWLEDGE
 RICH = config.BASE_KNOWLEDGE + config.EXTRA_KNOWLEDGE
@@ -51,23 +51,41 @@ def known_facts(person, knowledge):
     return {FACT_FIELDS[fact]: person.get(FACT_FIELDS[fact]) for fact in knowledge}
 
 
+def model_lo(bank, knowledge, released, facts):
+    """Natural log-odds of the bank model for (knowledge, released) at facts.
+
+    released: {indicator: 0 or 1}. Uses LogitModel.logodds, so differences
+    between models are exact (no round trip through probabilities). Raises
+    ValueError if the result is not finite, for example when age, sex or
+    another needed input is missing: a missing input must never look like
+    zero leakage.
+    """
+    row = features.encode({**facts, **released}, knowledge, released)
+    z = bank.model(knowledge, released).logodds(row)
+    if not math.isfinite(z):
+        raise ValueError(f"log-odds not finite for knowledge {tuple(knowledge)}, "
+                         f"released {sorted(released)}: a needed input is missing")
+    return z
+
+
 # Definition: docs/method.md §2
 def bound(bank, person, released, knowledge=TWIN):
     """eps(S) = max over all r_S in {0,1}^|S| of |log2 odds(D | k, r_S) / odds(D | k)|.
 
-    k is the knowledge (by default the age and sex cell a, giving eps_A(S; a);
-    with RICH it gives eps_AZ(S; a, z)). Only the known facts of person are
-    read, never its released values. eps(empty set) = 0.
+    k is the knowledge. With TWIN (default) k is the age and sex cell a and
+    this is eps_A(S; a). With RICH k = (a, z) and this is eps_AZ(S; a, z),
+    measured from the rich empty-set model P(D | a, z), not from P(D | a)
+    (docs/method.md §5: "the §2 bound computed with the rich model").
+    Only the known facts of person are read, never its released values.
+    eps(empty set) = 0. Raises ValueError if a known fact is missing.
     """
     released = tuple(released)
-    if not released:
-        return 0.0
     facts = known_facts(person, knowledge)
-    p0 = bank.prob(knowledge, {}, facts)
+    lo_0 = model_lo(bank, knowledge, {}, facts)  # also checks the cell is known
     worst = 0.0
     for values in itertools.product((0, 1), repeat=len(released)):
-        p = bank.prob(knowledge, dict(zip(released, values)), facts)
-        worst = max(worst, abs(bits(p, p0)))
+        lo_r = model_lo(bank, knowledge, dict(zip(released, values)), facts)
+        worst = max(worst, abs(lo_r - lo_0) / math.log(2))
     return worst
 
 
@@ -80,13 +98,16 @@ def own_values(person, released):
 def realised_rep(bank, person, released, knowledge=TWIN):
     """rep = [lo P(D | a, r_S) - lo P(D | a)] / ln 2 with the person's own r_S (signed)."""
     facts = known_facts(person, knowledge)
-    p = bank.prob(knowledge, own_values(person, released), facts)
-    return bits(p, bank.prob(knowledge, {}, facts))
+    lo_r = model_lo(bank, knowledge, own_values(person, released), facts)
+    return (lo_r - model_lo(bank, knowledge, {}, facts)) / math.log(2)
 
 
 # Definition: docs/method.md §3
 def decompose(bank, person, released, twin=TWIN, rich=RICH):
     """Gap between what a recipient knowing z infers and what the twin reported.
+
+    The bank must be fitted on one common complete-case sample, so that the
+    twin and rich models describe the same people (models.fit_bank does this).
 
     Returns a dict:
       know       KNOW = [lo P(D | a, z) - lo P(D | a)] / ln 2
@@ -99,7 +120,8 @@ def decompose(bank, person, released, twin=TWIN, rich=RICH):
       factor     F = 2^delta: real odds / largest odds the twin reported
       part_b     REL - rep
       slack      rep - REP (<= 0 by construction)
-      bound_rich eps_AZ(S; a, z), the §2 bound under the rich model
+      bound_rich eps_AZ(S; a, z): the §2 bound under the rich model,
+                 measured from P(D | a, z) (see bound)
     Exact split: delta = know + part_b + slack.
     """
     released = tuple(released)
@@ -107,12 +129,12 @@ def decompose(bank, person, released, twin=TWIN, rich=RICH):
     rich_facts = known_facts(person, rich)
     values = own_values(person, released)
 
-    p_a = bank.prob(twin, {}, twin_facts)
-    p_az = bank.prob(rich, {}, rich_facts)
-    p_azr = bank.prob(rich, values, rich_facts)
+    lo_a = model_lo(bank, twin, {}, twin_facts)
+    lo_az = model_lo(bank, rich, {}, rich_facts)
+    lo_azr = model_lo(bank, rich, values, rich_facts)
 
-    know = bits(p_az, p_a)
-    rel = bits(p_azr, p_az)
+    know = (lo_az - lo_a) / math.log(2)
+    rel = (lo_azr - lo_az) / math.log(2)
     tot = know + rel
     rep = realised_rep(bank, person, released, twin)
     REP = bound(bank, person, released, twin)
