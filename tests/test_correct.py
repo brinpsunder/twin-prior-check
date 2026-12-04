@@ -91,6 +91,11 @@ class HandCorrectTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not verify"):
             correct.correct(self.path, BANK, "low", 1, head="0" * 64)
 
+    def test_refuses_other_limit(self):
+        self.assertEqual(len(correct.correct(self.path, BANK, "low", 1, limit=1.0)), 3)
+        with self.assertRaisesRegex(ValueError, "the agreed limit is 0.5 bits"):
+            correct.correct(self.path, BANK, "low", 1, limit=0.5)
+
     def test_refuses_other_twin(self):
         other = hand_bank({"bmi_over_30": 0.7, "high_bp": 0.45, "high_chol": -0.3})
         with self.assertRaisesRegex(ValueError, "differs from the one in the log"):

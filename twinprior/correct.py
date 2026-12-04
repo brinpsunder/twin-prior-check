@@ -30,10 +30,12 @@ def _same_twin(bank, twin_bank):
                              "the one in the log; use the bank the twin was built from")
 
 
-def correct(path, bank, income, pills, recipients=None, head=None):
+def correct(path, bank, income, pills, recipients=None, head=None, limit=None):
     """Corrected numbers for each recipient (all in the log if recipients is None).
 
-    income: "low", "middle" or "high"; pills: 0 or 1. Returns a list of
+    income: "low", "middle" or "high"; pills: 0 or 1. head and limit are
+    passed to verify (a kept head hash, the limit in bits the patient agreed
+    to). Returns a list of
     dicts with the leakage.decompose parts (REP, know, rel, tot, delta,
     factor, rep, part_b, slack, bound_rich) plus the recipient, released
     values, p_twin_max = the largest probability the twin's REP allows from
@@ -47,7 +49,7 @@ def correct(path, bank, income, pills, recipients=None, head=None):
     if isinstance(pills, bool) or pills not in (0, 1):
         raise ValueError(f"pills must be 0 or 1, got {pills!r}")
     records = ledger.read(path)
-    checked = verify.verify_records(records, head)
+    checked = verify.verify_records(records, head, limit)
     if not checked.ok:
         raise ValueError("the log does not verify:\n" + "\n".join(checked.problems))
     facts, twin_bank, _limit, _order, logged = verify.setup_bank(records[0]["data"])

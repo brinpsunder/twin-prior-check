@@ -114,6 +114,15 @@ class VerifyCorrectCliTest(unittest.TestCase):
         self.assertIn("P model", out)
         self.assertNotIn("health_app", out)
 
+    def test_correct_agreed_limit(self):
+        args = ["correct", str(self.log), "--income", "low", "--pills", "1",
+                "--models", str(self.models)]
+        self.assertEqual(run(args + ["--limit", "1"])[0], 0)
+        code, out = run(args + ["--limit", "0.5"])
+        self.assertEqual(code, 1)
+        self.assertIn("does not verify", out)
+        self.assertIn("the agreed limit is 0.5 bits", out)
+
     def test_correct_fails_closed(self):
         code, out = run(["correct", str(self.log), "--income", "low", "--pills", "1",
                          "--models", str(Path(self.tmp.name) / "missing.json")])

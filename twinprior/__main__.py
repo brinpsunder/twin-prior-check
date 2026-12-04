@@ -29,7 +29,10 @@ def run_verify(argv):
 
 
 def run_correct(argv):
-    """python -m twinprior correct LOG --income low --pills 1 --models MODELS.json."""
+    """python -m twinprior correct LOG --income low --pills 1 --models MODELS.json.
+
+    --head and --limit are passed to verify, with the same meaning as there.
+    """
     from twinprior import correct
 
     parser = argparse.ArgumentParser(prog="twinprior correct")
@@ -40,11 +43,12 @@ def run_correct(argv):
     parser.add_argument("--models", required=True,
                         help="JSON model bank with twin and rich models (ModelBank.to_dict)")
     parser.add_argument("--head", help="head hash kept from earlier")
+    parser.add_argument("--limit", type=float, help="the limit in bits you agreed to")
     args = parser.parse_args(argv)
     try:
         rows = correct.correct(args.log, correct.load_bank(args.models), args.income,
                                args.pills, [args.recipient] if args.recipient else None,
-                               args.head)
+                               args.head, args.limit)
     except (OSError, KeyError, TypeError, ValueError, OverflowError) as error:
         print(f"cannot correct: {error}")
         return 1
