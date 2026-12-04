@@ -1,16 +1,82 @@
+import contextlib
+import io
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from twinprior.__main__ import COMMANDS, main
+from tests.fake_data import hand_bank
+from twinprior import ledger, twin
+from twinprior.__main__ import COMMANDS, HANDLERS, main
+
+BANK = hand_bank({"bmi_over_30": 0.8, "high_bp": 0.45, "high_chol": -0.3},
+                 rich_bits={"income_low": 0.5, "bp_pills": 1.0})
+YOUNG = {"age": 35, "sex": 1, "bmi_over_30": 1, "high_bp": 0, "high_chol": 0}
+
+
+def run(argv):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = main(argv)
+    return code, out.getvalue()
 
 
 class CliTest(unittest.TestCase):
-    def test_known_commands_parse(self):
+    def test_stub_commands_parse(self):
         for command in COMMANDS:
-            self.assertIn(main([command]), (0, 1))
+            if command not in HANDLERS:
+                self.assertIn(run([command])[0], (0, 1))
 
     def test_unknown_command_exits(self):
-        with self.assertRaises(SystemExit):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             main(["nonsense"])
+
+    def test_commands_need_arguments(self):
+        for argv in (["verify"], ["correct", "log.jsonl"]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main(argv)
+
+
+class VerifyCorrectCliTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.log = Path(self.tmp.name) / "log.jsonl"
+        self.head = twin.share(BANK, YOUNG, self.log, clock=ledger.fixed_clock())["head"]
+        self.models = Path(self.tmp.name) / "models.json"
+        self.models.write_text(json.dumps(BANK.to_dict()), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_verify_ok(self):
+        code, out = run(["verify", str(self.log), "--head", self.head])
+        self.assertEqual(code, 0)
+        self.assertIn("OK: 10 records, chain intact, all bounds recomputed", out)
+        self.assertIn(f"head: {self.head}", out)
+
+    def test_verify_problems(self):
+        lines = self.log.read_text(encoding="utf-8").splitlines(keepends=True)
+        self.log.write_text("".join(lines[:-1]), encoding="utf-8")
+        code, out = run(["verify", str(self.log), "--head", self.head])
+        self.assertEqual(code, 1)
+        self.assertIn("FAILED: 1 problems", out)
+
+    def test_correct(self):
+        code, out = run(["correct", str(self.log), "--recipient", "insurer", "--income", "low",
+                         "--pills", "1", "--models", str(self.models)])
+        self.assertEqual(code, 0)
+        self.assertIn("insurer: knowing low income and blood-pressure pills", out)
+        self.assertNotIn("health_app", out)
+
+    def test_correct_fails_closed(self):
+        code, out = run(["correct", str(self.log), "--income", "low", "--pills", "1",
+                         "--models", str(Path(self.tmp.name) / "missing.json")])
+        self.assertEqual(code, 1)
+        self.assertIn("cannot correct", out)
+        code, out = run(["correct", str(self.log), "--income", "low", "--pills", "1",
+                         "--models", str(self.models), "--head", "0" * 64])
+        self.assertEqual(code, 1)
+        self.assertIn("does not verify", out)
 
 
 if __name__ == "__main__":

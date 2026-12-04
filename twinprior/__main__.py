@@ -5,10 +5,58 @@ import sys
 COMMANDS = ("demo", "verify", "correct", "results", "synth")
 
 
+def run_verify(argv):
+    """python -m twinprior verify LOG [--head HASH]; exit 0 only if the log checks out."""
+    from twinprior import verify
+
+    parser = argparse.ArgumentParser(prog="twinprior verify")
+    parser.add_argument("log", help="the twin's log file (JSON Lines)")
+    parser.add_argument("--head", help="head hash kept from earlier")
+    args = parser.parse_args(argv)
+    result = verify.verify(args.log, args.head)
+    if result.ok:
+        print(f"OK: {result.records} records, chain intact, all bounds recomputed")
+        print(f"head: {result.head}")
+        return 0
+    print(f"FAILED: {len(result.problems)} problems")
+    for problem in result.problems:
+        print(f"  {problem}")
+    return 1
+
+
+def run_correct(argv):
+    """python -m twinprior correct LOG --income low --pills 1 --models MODELS.json."""
+    from twinprior import correct
+
+    parser = argparse.ArgumentParser(prog="twinprior correct")
+    parser.add_argument("log", help="the twin's log file (JSON Lines)")
+    parser.add_argument("--recipient", help="one recipient (default: all in the log)")
+    parser.add_argument("--income", required=True, choices=correct.INCOME_GROUPS)
+    parser.add_argument("--pills", required=True, type=int, choices=(0, 1))
+    parser.add_argument("--models", required=True,
+                        help="JSON model bank with twin and rich models (ModelBank.to_dict)")
+    parser.add_argument("--head", help="head hash kept from earlier")
+    args = parser.parse_args(argv)
+    try:
+        rows = correct.correct(args.log, correct.load_bank(args.models), args.income,
+                               args.pills, [args.recipient] if args.recipient else None,
+                               args.head)
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        print(f"cannot correct: {error}")
+        return 1
+    print(correct.format_table(rows))
+    return 0
+
+
+HANDLERS = {"verify": run_verify, "correct": run_correct}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="twinprior")
     parser.add_argument("command", choices=COMMANDS)
-    args, _rest = parser.parse_known_args(argv)
+    args, rest = parser.parse_known_args(argv)
+    if args.command in HANDLERS:
+        return HANDLERS[args.command](rest)
     print(f"'{args.command}' is not implemented yet.")
     return 1
 
