@@ -315,6 +315,16 @@ def describe(result):
     return lines
 
 
+def report(result):
+    """What verify prints: OK with what was checked and the head, or FAILED with the problems."""
+    if result.ok:
+        return ([f"OK: {result.records} records, chain intact, all bounds recomputed"]
+                + describe(result) + [f"head: {result.head}"])
+    count = len(result.problems)
+    return ([f"FAILED: {count} problem{'' if count == 1 else 's'}"]
+            + [f"  {problem}" for problem in result.problems])
+
+
 def released_values(records):
     """{recipient: {indicator: value}} of the release records, in log order."""
     shared = {}

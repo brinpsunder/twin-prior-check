@@ -15,17 +15,8 @@ def run_verify(argv):
     parser.add_argument("--limit", type=float, help="the limit in bits you agreed to")
     args = parser.parse_args(argv)
     result = verify.verify(args.log, args.head, args.limit)
-    if result.ok:
-        print(f"OK: {result.records} records, chain intact, all bounds recomputed")
-        for line in verify.describe(result):
-            print(line)
-        print(f"head: {result.head}")
-        return 0
-    count = len(result.problems)
-    print(f"FAILED: {count} problem{'' if count == 1 else 's'}")
-    for problem in result.problems:
-        print(f"  {problem}")
-    return 1
+    print("\n".join(verify.report(result)))
+    return 0 if result.ok else 1
 
 
 def run_correct(argv):
