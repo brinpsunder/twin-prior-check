@@ -173,9 +173,9 @@ def format_summary(summaries, width=text.WIDTH):
             f"shared {', '.join(s['released']) or 'nothing'}; "
             f"withheld {', '.join(s['withheld']) or 'nothing'}; "
             f"reported bound {s['REP']:.2f} bits (limit {text.bits(s['limit'])}). "
-            f"From a {s['p_cell']:.1%} chance of diabetes for this age and sex, {whose} "
-            f"estimate can rise to at most {s['p_max']:.1%}.", width)
+            f"From a {s['p_cell']:.1%} chance of diabetes for this age and sex, the twin "
+            f"reports that {whose} estimate can rise to at most {s['p_max']:.1%}.", width)
     if len(groups) == 1 and len(summaries) > 1:
         lines += text.wrap("The filter uses only age, sex and the limit, so every recipient "
-                           "gets the same decisions.", width)
+                           "gets the same decisions.", width, hang="")
     return "\n".join(lines)
