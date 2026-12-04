@@ -6,19 +6,23 @@ COMMANDS = ("demo", "verify", "correct", "results", "synth")
 
 
 def run_verify(argv):
-    """python -m twinprior verify LOG [--head HASH]; exit 0 only if the log checks out."""
+    """python -m twinprior verify LOG [--head HASH] [--limit BITS]; exit 0 only if it checks out."""
     from twinprior import verify
 
     parser = argparse.ArgumentParser(prog="twinprior verify")
     parser.add_argument("log", help="the twin's log file (JSON Lines)")
     parser.add_argument("--head", help="head hash kept from earlier")
+    parser.add_argument("--limit", type=float, help="the limit in bits you agreed to")
     args = parser.parse_args(argv)
-    result = verify.verify(args.log, args.head)
+    result = verify.verify(args.log, args.head, args.limit)
     if result.ok:
         print(f"OK: {result.records} records, chain intact, all bounds recomputed")
+        for line in verify.describe(result):
+            print(line)
         print(f"head: {result.head}")
         return 0
-    print(f"FAILED: {len(result.problems)} problems")
+    count = len(result.problems)
+    print(f"FAILED: {count} problem{'' if count == 1 else 's'}")
     for problem in result.problems:
         print(f"  {problem}")
     return 1

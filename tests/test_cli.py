@@ -64,7 +64,16 @@ class VerifyCorrectCliTest(unittest.TestCase):
         code, out = run(["verify", str(self.log), "--head", self.head])
         self.assertEqual(code, 0)
         self.assertIn("OK: 10 records, chain intact, all bounds recomputed", out)
+        self.assertIn("limit: 1 bits", out)
+        self.assertIn("insurer: released bmi_over_30, high_chol; reported bound REP 0.80", out)
         self.assertIn(f"head: {self.head}", out)
+
+    def test_verify_agreed_limit(self):
+        self.assertEqual(run(["verify", str(self.log), "--limit", "1"])[0], 0)
+        code, out = run(["verify", str(self.log), "--limit", "0.5"])
+        self.assertEqual(code, 1)
+        self.assertIn("FAILED: 1 problem\n", out)
+        self.assertIn("the agreed limit is 0.5 bits", out)
 
     def test_verify_problems(self):
         lines = self.log.read_text(encoding="utf-8").splitlines(keepends=True)

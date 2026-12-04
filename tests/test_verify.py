@@ -56,6 +56,34 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual((result.records, result.head), (10, self.head))
         self.assertTrue(verify.verify(self.path).ok)
 
+    def test_result_says_what_was_checked(self):
+        result = verify.verify(self.path, self.head, limit=1.0)
+        self.assertTrue(result.ok, msg=result.problems)
+        self.assertEqual(result.cell, {"age_band": [20, 39], "sex": 1})
+        self.assertEqual((result.limit, result.order), (1.0, config.INDICATORS))
+        self.assertEqual(list(result.recipients), list(config.RECIPIENTS))
+        for item in result.recipients.values():
+            self.assertEqual(item["released"], ["bmi_over_30", "high_chol"])
+            self.assertAlmostEqual(item["REP"], 0.8, places=12)
+        lines = verify.describe(result)
+        self.assertIn("patient cell: women aged 20-39 (the log does not hold the exact age)",
+                      lines)
+        self.assertIn("order: bmi_over_30, high_bp, high_chol (the default order of "
+                      "docs/method.md §2)", lines)
+        self.assertIn("  insurer: released bmi_over_30, high_chol; reported bound REP 0.80 bits",
+                      lines)
+
+    def test_agreed_limit(self):
+        self.assertEqual(verify.verify(self.path, limit=2.0).problems,
+                         ["line 1: the log's limit is 1 bits, but the agreed limit is 2 bits"])
+
+    def test_other_order_is_named(self):
+        path = Path(self.tmp.name) / "other.jsonl"
+        twin.share(BANK, YOUNG, path, order=("high_chol", "bmi_over_30", "high_bp"))
+        result = verify.verify(path)
+        self.assertTrue(result.ok, msg=result.problems)
+        self.assertIn("not the default order", verify.describe(result)[2])
+
     def test_edited_value(self):
         self.records[1]["data"]["value"] = 0
         problems = self.problems(self.records, forge=False)

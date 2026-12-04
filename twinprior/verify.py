@@ -22,10 +22,19 @@ DENIED_FIELDS = ("recipient", "indicator", "bound_if_released", "spent")
 
 @dataclass
 class Result:
-    """Outcome of verify: no problems means the log checks out."""
+    """Outcome of verify: no problems means the log checks out.
+
+    Once the setup record could be read, the result also says what was
+    checked: the patient's cell, the limit, the filter order and, per
+    recipient, the released indicators and the recomputed REP = eps_A(S; a).
+    """
     records: int
     problems: list = field(default_factory=list)
     head: str = ledger.GENESIS
+    cell: dict = None
+    limit: float = None
+    order: tuple = None
+    recipients: dict = field(default_factory=dict)  # {name: {"released": [...], "REP": bits}}
 
     @property
     def ok(self):
@@ -211,8 +220,13 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
     return problems
 
 
-def verify_records(records, head=None):
-    """Check records already read from a log; returns a Result."""
+def verify_records(records, head=None, limit=None):
+    """Check records already read from a log; returns a Result.
+
+    limit: the limit in bits the patient agreed to, if any; a log with
+    another limit is a problem.
+    """
+    agreed = limit
     result = Result(len(records))
     if records:
         result.head = records[-1].get("hash") if isinstance(records[-1], dict) else None
@@ -231,6 +245,10 @@ def verify_records(records, head=None):
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         result.problems.append(f"line 1: {error}")
         return result
+    result.cell, result.limit, result.order = first["data"]["patient"], limit, order
+    if agreed is not None and limit != agreed:
+        result.problems.append(f"line 1: the log's limit is {_fmt(limit)} bits, but the agreed "
+                               f"limit is {_fmt(agreed)} bits")
 
     states = {r: {"budget": budget.Budget(limit), "released": [], "position": -1}
               for r in recipients}
@@ -251,11 +269,20 @@ def verify_records(records, head=None):
             result.problems.append(f"{recipient}: no decision for {', '.join(missing)}; the "
                                    f"filter decides every indicator in order, so the log is "
                                    f"incomplete")
+        try:
+            rep = leakage.bound(bank, facts, state["released"])
+        except (KeyError, ValueError) as error:
+            result.problems.append(f"{recipient}: cannot recompute REP ({error!r})")
+            rep = None
+        result.recipients[recipient] = {"released": list(state["released"]), "REP": rep}
     return result
 
 
-def verify(path, head=None):
-    """Read and check the log at path. head: a head hash the patient kept, if any.
+def verify(path, head=None, limit=None):
+    """Read and check the log at path.
+
+    head: a head hash the patient kept, if any. limit: the limit in bits the
+    patient agreed to, if any.
 
     Returns a Result; result.ok is True only if the chain is intact, every
     bound, cost and amount spent matches its recomputed value, no release
@@ -267,7 +294,24 @@ def verify(path, head=None):
         records = ledger.read(path)
     except ledger.LedgerError as error:
         return Result(0, [str(error)], None)
-    return verify_records(records, head)
+    return verify_records(records, head, limit)
+
+
+def describe(result):
+    """Plain lines saying what an OK result checked (cell, limit, order, REP per recipient)."""
+    low, high = result.cell["age_band"]
+    sex = "women" if result.cell["sex"] == 1 else "men"
+    if result.order == config.INDICATORS:
+        note = "the default order of docs/method.md §2"
+    else:
+        note = f"not the default order of docs/method.md §2: {', '.join(config.INDICATORS)}"
+    lines = [f"patient cell: {sex} aged {low}-{high} (the log does not hold the exact age)",
+             f"limit: {result.limit:g} bits",
+             f"order: {', '.join(result.order)} ({note})"]
+    for name, item in result.recipients.items():
+        released = ", ".join(item["released"]) or "nothing"
+        lines.append(f"  {name}: released {released}; reported bound REP {item['REP']:.2f} bits")
+    return lines
 
 
 def released_values(records):
