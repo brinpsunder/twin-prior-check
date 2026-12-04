@@ -1,11 +1,12 @@
 import contextlib
 import io
+import os
 import re
 import tempfile
 import unittest
 from pathlib import Path
 
-from twinprior import correct, demo, synth, verify
+from twinprior import correct, demo, synth, text, verify
 
 # A smaller slice of the committed synthetic population keeps the test fast;
 # it still holds the patient demo.pick_patient chooses.
@@ -26,9 +27,14 @@ class DemoTest(unittest.TestCase):
         cls.out_dir = Path(cls.tmp.name)
         cls.person_id, _ = demo.pick_patient(POPULATION)
         cls.log = cls.out_dir / f"{cls.person_id}.jsonl"
-        cls.code, cls.out = run(cls.out_dir)
-        cls.files = {path.name: path.read_bytes() for path in cls.out_dir.iterdir()}
-        cls.code_again, cls.out_again = run(cls.out_dir)  # over the files of the first run
+        cwd = os.getcwd()
+        os.chdir(cls.out_dir)  # paths print as short relative names, as in make demo
+        try:
+            cls.code, cls.out = run(cls.out_dir)
+            cls.files = {path.name: path.read_bytes() for path in cls.out_dir.iterdir()}
+            cls.code_again, cls.out_again = run(cls.out_dir)  # over the first run's files
+        finally:
+            os.chdir(cwd)
 
     @classmethod
     def tearDownClass(cls):
@@ -44,6 +50,13 @@ class DemoTest(unittest.TestCase):
         self.assertRegex(flat, r"logged bound [0-9.]+ bits, recomputed")
         self.assertIn("insurer: under the model", flat)
         self.assertIn("python -m twinprior correct", flat)
+        self.assertRegex(flat, r"head is [0-9a-f]{12}…, but the kept head is [0-9a-f]{12}…")
+
+    def test_lines_fit_the_terminal(self):
+        lines = self.out.split("\n")
+        self.assertTrue(all(len(line) <= text.WIDTH for line in lines),
+                        msg=[line for line in lines if len(line) > text.WIDTH])
+        self.assertIn("insurer, health_app, family_member: shared", self.out)
 
     def test_same_output_every_run(self):
         self.assertEqual(self.code_again, 0)
@@ -55,7 +68,7 @@ class DemoTest(unittest.TestCase):
             self.assertEqual((self.out_dir / name).read_bytes(), content, name)
 
     def test_files_work_with_verify_and_correct(self):
-        head = re.search(r"Head hash, which the patient keeps: ([0-9a-f]{64})", self.out)[1]
+        head = re.search(r"HEAD=([0-9a-f]{64})\n", self.out)[1]
         self.assertTrue(verify.verify(self.log, head, 1.0).ok)
         self.assertFalse(verify.verify(self.out_dir / f"{self.person_id}-edited.jsonl").ok)
         self.assertFalse(verify.verify(self.out_dir / f"{self.person_id}-rehashed.jsonl",
