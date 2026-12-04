@@ -90,7 +90,7 @@ class ShareTest(unittest.TestCase):
         self.assertIn("chance of diabetes for this age and sex, the twin reports that each "
                       "recipient's estimate can rise to at most", flat)
         self.assertFalse(lines[-1].startswith(" "), lines)  # no hanging indent
-        self.assertTrue(flat.endswith("so every recipient gets the same decisions."))
+        self.assertTrue(flat.endswith("the filter uses only age, sex and the limit."))
 
     def test_summary_keeps_different_recipients_apart(self):
         summaries = self.share(OLD)["recipients"]

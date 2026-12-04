@@ -176,6 +176,6 @@ def format_summary(summaries, width=text.WIDTH):
             f"From a {s['p_cell']:.1%} chance of diabetes for this age and sex, the twin "
             f"reports that {whose} estimate can rise to at most {s['p_max']:.1%}.", width)
     if len(groups) == 1 and len(summaries) > 1:
-        lines += text.wrap("The filter uses only age, sex and the limit, so every recipient "
-                           "gets the same decisions.", width, hang="")
+        lines += text.wrap("Every recipient gets the same decisions: the filter uses only "
+                           "age, sex and the limit.", width, hang="")
     return "\n".join(lines)
