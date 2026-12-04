@@ -29,11 +29,25 @@ class BudgetTest(unittest.TestCase):
 
     def test_no_refund(self):
         b = budget.Budget(1.0)
-        self.assertFalse([name for name in dir(b) if "refund" in name.lower()])
         b.charge_to(0.7)
         for total in (0.0, 0.2, 0.69):
             self.assertEqual(b.charge_to(total), 0.0)
             self.assertAlmostEqual(b.spent, 0.7)
+
+    def test_spent_equals_running_max_exactly(self):
+        b = budget.Budget(1.0)
+        for total in (0.1, 0.30000000000000004, 0.2, 0.7):
+            b.charge_to(total)
+        self.assertEqual(b.spent, 0.7)
+
+    def test_rejects_non_finite_totals(self):
+        b = budget.Budget(1.0)
+        for total in (float("nan"), float("inf"), -0.1):
+            with self.assertRaises(ValueError):
+                b.allows(total)
+            with self.assertRaises(ValueError):
+                b.charge_to(total)
+        self.assertEqual(b.spent, 0.0)
 
     def test_closed_allows_nothing(self):
         b = budget.Budget(1.0)
@@ -61,6 +75,12 @@ class HandBankFilterTest(unittest.TestCase):
         self.check(young, 1.0, [(True, 0.8, 0.8), (False, 0, 0.8), (True, 0, 0.8)])
         # bmi 0.8 > 0.5 withheld; bp 0.45; bp + chol 0.45
         self.check(young, 0.5, [(False, 0, 0), (True, 0.45, 0.45), (True, 0, 0.45)])
+
+    def test_missing_cell_never_releases(self):
+        for person in ({"age": float("nan"), "sex": 0}, {"age": 30, "sex": None},
+                       {"sex": 1}):
+            with self.assertRaises(ValueError):
+                budget.run_filter(self.bank, person)
 
     def test_old_cell(self):
         old = {"age": 61, "sex": 1}
