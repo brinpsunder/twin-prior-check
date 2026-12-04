@@ -5,9 +5,15 @@ inside pseudo-strata (SDMVSTRA) with unequal weights. Point estimates use
 the weights; variances use the design, either by Fay's balanced repeated
 replication (BRR) or by Taylor linearization.
 """
+import warnings
+
 import numpy as np
+import scipy.linalg
+import scipy.stats
 import statsmodels.api as sm
-from scipy import stats  # installed with statsmodels
+from statsmodels.tools.sm_exceptions import PerfectSeparationWarning
+
+from twinprior import config
 
 
 def fit_logit(X, y, weight=None):
@@ -20,6 +26,9 @@ def fit_logit(X, y, weight=None):
     them. The standard errors statsmodels reports would treat the weights as
     counts of people and ignore the design, so only the coefficients are
     returned. Use fay_brr_weights / brr_ci or design_vcov for uncertainty.
+
+    Raises RuntimeError if the fit does not converge or statsmodels detects
+    perfect separation (coefficients would not be identified).
     """
     X = np.asarray(X, dtype=float)
     y = np.asarray(y, dtype=float)
@@ -27,7 +36,15 @@ def fit_logit(X, y, weight=None):
         weight = np.ones(len(y))
     weight = np.asarray(weight, dtype=float)
     model = sm.GLM(y, X, family=sm.families.Binomial(), freq_weights=weight / weight.mean())
-    return np.asarray(model.fit().params)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", PerfectSeparationWarning)
+        try:
+            result = model.fit()
+        except PerfectSeparationWarning as exc:
+            raise RuntimeError(f"logistic fit failed: {exc}") from exc
+    if not result.converged:
+        raise RuntimeError("logistic fit did not converge")
+    return np.asarray(result.params)
 
 
 def predict(X, params):
@@ -69,21 +86,18 @@ def design_vcov(X, y, params, weight, stratum, psu):
     return bread_inv @ meat @ bread_inv
 
 
-def hadamard(size):
-    """Sylvester Hadamard matrix of a power-of-two size (+1 / -1 entries)."""
-    if size < 1 or size & (size - 1):
-        raise ValueError("size must be a power of 2")
-    matrix = np.ones((1, 1), dtype=int)
-    while len(matrix) < size:
-        matrix = np.block([[matrix, matrix], [matrix, -matrix]])
-    return matrix
+def design_df(frame, stratum_col="stratum", psu_col="psu"):
+    """Design degrees of freedom: number of PSUs minus number of strata."""
+    n_psus = frame.groupby(stratum_col)[psu_col].nunique().sum()
+    return int(n_psus - frame[stratum_col].nunique())
 
 
-def fay_brr_weights(frame, rho=0.5, weight_col="weight",
-                    stratum_col="stratum", psu_col="psu"):
+def fay_brr_weights(frame, rho=0.5, weight_col="weight", stratum_col="stratum",
+                    psu_col="psu", expected_strata=config.NHANES_STRATA):
     """Replicate weights for Fay's balanced repeated replication.
 
-    Strata are sorted and need exactly two PSUs coded 1 and 2. With a
+    The strata must be exactly expected_strata (default: NHANES 2021-2023
+    strata 173 to 187), each with two PSUs coded 1 and 2. With a
     Hadamard matrix H of size R (the smallest power of 2 above the number
     of strata), replicate r gives stratum k column k + 1 of H: if
     H[r, k + 1] is +1, PSU 1 gets weight * (2 - rho) and PSU 2 weight * rho;
@@ -94,13 +108,15 @@ def fay_brr_weights(frame, rho=0.5, weight_col="weight",
     stratum = frame[stratum_col].to_numpy()
     psu = frame[psu_col].to_numpy()
     strata = np.sort(np.unique(stratum))
+    if list(strata) != sorted(expected_strata):
+        raise ValueError(f"strata {list(strata)} differ from the expected {sorted(expected_strata)}")
     for h in strata:
         if set(np.unique(psu[stratum == h])) != {1, 2}:
             raise ValueError(f"stratum {h} must have exactly PSUs 1 and 2")
     size = 1
     while size < len(strata) + 1:
         size *= 2
-    H = hadamard(size)
+    H = scipy.linalg.hadamard(size)
     replicates = []
     for r in range(size):
         factor = np.ones(len(weight))
@@ -114,14 +130,14 @@ def fay_brr_weights(frame, rho=0.5, weight_col="weight",
     return replicates
 
 
-def brr_ci(estimates, full, rho=0.5, df=None, level=0.95):
+def brr_ci(estimates, full, rho=0.5, *, df, level=0.95):
     """Fay BRR standard error and t confidence interval.
 
     estimates: one estimate (or array of estimates) per replicate.
     full: the estimate with the full-sample weights.
     V = sum_r (theta_r - theta)^2 / (R (1 - rho)^2).
-    df defaults to R - 1, which for NHANES 2021-2023 (16 replicates) equals
-    the usual #PSUs - #strata = 30 - 15 = 15.
+    df: design degrees of freedom, #PSUs - #strata (see design_df); 15 for
+    NHANES 2021-2023.
     Returns (se, lower, upper).
     """
     estimates = np.asarray(estimates, dtype=float)
@@ -129,9 +145,7 @@ def brr_ci(estimates, full, rho=0.5, df=None, level=0.95):
     replicates = len(estimates)
     variance = ((estimates - full) ** 2).sum(axis=0) / (replicates * (1 - rho) ** 2)
     se = np.sqrt(variance)
-    if df is None:
-        df = replicates - 1
-    t = stats.t.ppf(0.5 + level / 2, df)
+    t = scipy.stats.t.ppf(0.5 + level / 2, df)
     return se, full - t * se, full + t * se
 
 

@@ -3,6 +3,7 @@ import warnings
 
 import numpy as np
 import scipy.linalg
+import scipy.stats
 import statsmodels.api as sm
 from statsmodels.stats.weightstats import DescrStatsW
 from statsmodels.tools.sm_exceptions import SpecificationWarning
@@ -32,6 +33,13 @@ class FitLogitTest(unittest.TestCase):
         reference = sm.Logit(y, X).fit(disp=0)
         np.testing.assert_allclose(survey.fit_logit(X, y), reference.params, rtol=1e-6)
 
+    def test_perfect_separation_raises(self):
+        x = np.linspace(-1, 1, 40)
+        X = sm.add_constant(x)
+        y = (x > 0).astype(float)
+        with self.assertRaises(RuntimeError), np.errstate(over="ignore"):
+            survey.fit_logit(X, y)
+
     def test_weights_scale_free(self):
         X, y, w = simulated()
         np.testing.assert_allclose(survey.fit_logit(X, y, w), survey.fit_logit(X, y, 7 * w))
@@ -59,6 +67,21 @@ class DesignVcovTest(unittest.TestCase):
         groups = 30
         np.testing.assert_allclose(mine, reference.cov_params() * groups / (groups - 1), rtol=1e-6)
 
+    def test_two_strata_hand_computed(self):
+        # Constant-only model, all weights 1, eight people:
+        #   stratum A: PSU 1 y = 1, 0   PSU 2 y = 0, 0
+        #   stratum B: PSU 1 y = 1, 1   PSU 2 y = 1, 0
+        # p = 0.5, b = 0, scores y - 0.5; PSU totals A: 0, -1; B: 1, 0.
+        # meat = sum_h 2/1 * sum_i (u_hi - mean_h)^2 = 2 * 0.5 + 2 * 0.5 = 2
+        # bread = 8 * 0.25 = 2, so var = 2 / 2 / 2 = 0.5.
+        # Not centring within strata would give 1.0; ignoring strata, 2/3.
+        X = np.ones((8, 1))
+        y = np.array([1, 0, 0, 0, 1, 1, 1, 0], dtype=float)
+        stratum = np.array([1, 1, 1, 1, 2, 2, 2, 2])
+        psu = np.array([1, 1, 2, 2, 1, 1, 2, 2])
+        vcov = survey.design_vcov(X, y, np.zeros(1), np.ones(8), stratum, psu)
+        self.assertAlmostEqual(float(vcov[0, 0]), 0.5)
+
     def test_needs_two_psus(self):
         X, y, w = simulated(n=40)
         with self.assertRaises(ValueError):
@@ -66,10 +89,6 @@ class DesignVcovTest(unittest.TestCase):
 
 
 class BrrTest(unittest.TestCase):
-    def test_hadamard_equals_scipy(self):
-        for size in (1, 2, 4, 16):
-            np.testing.assert_array_equal(survey.hadamard(size), scipy.linalg.hadamard(size))
-
     def test_replicate_weights(self):
         frame = fake_frame(n=400, strata=15)
         replicates = survey.fay_brr_weights(frame, rho=0.5)
@@ -99,19 +118,36 @@ class BrrTest(unittest.TestCase):
         frame = fake_frame(n=100, strata=2)
         frame.loc[frame["stratum"] == 173, "psu"] = 1
         with self.assertRaises(ValueError):
-            survey.fay_brr_weights(frame)
+            survey.fay_brr_weights(frame, expected_strata=(173, 174))
+
+    def test_rejects_unexpected_strata(self):
+        with self.assertRaises(ValueError):
+            survey.fay_brr_weights(fake_frame(n=100, strata=2))  # not 173..187
+        weights = survey.fay_brr_weights(fake_frame(n=100, strata=2), expected_strata=(173, 174))
+        self.assertEqual(len(weights), 4)
+
+    def test_design_df(self):
+        self.assertEqual(survey.design_df(fake_frame(n=400, strata=15)), 15)
 
     def test_brr_ci_hand_case(self):
         se, lower, upper = survey.brr_ci([1.0, 3.0], 2.0, rho=0.5, df=1)
         # V = (1 + 1) / (2 * 0.25) = 4
         self.assertAlmostEqual(float(se), 2.0)
-        t = scipy.stats.t.ppf(0.975, 1)
+        t = 12.706204736174698  # t(0.975, df = 1)
         self.assertAlmostEqual(float(lower), 2.0 - 2.0 * t)
         self.assertAlmostEqual(float(upper), 2.0 + 2.0 * t)
 
-    def test_brr_ci_default_df(self):
-        se, lower, upper = survey.brr_ci(np.full(16, 1.0), 1.0)
-        self.assertEqual(float(se), 0.0)
+    def test_brr_ci_width_for_known_df(self):
+        # 16 replicates at +-0.5 around 0 with rho 0.5: V = 16 * 0.25 / (16 * 0.25) = 1
+        estimates = np.array([0.5, -0.5] * 8)
+        se, lower, upper = survey.brr_ci(estimates, 0.0, rho=0.5, df=15)
+        self.assertAlmostEqual(float(se), 1.0)
+        self.assertAlmostEqual(float(upper - lower), 2 * 2.131449545559323)
+        self.assertAlmostEqual(2.131449545559323, scipy.stats.t.ppf(0.975, 15))
+
+    def test_brr_ci_needs_df(self):
+        with self.assertRaises(TypeError):
+            survey.brr_ci(np.zeros(16), 0.0)
 
 
 class WeightedQuantileTest(unittest.TestCase):
