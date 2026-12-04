@@ -25,6 +25,11 @@ class LogitModelTest(unittest.TestCase):
             row = X.iloc[i].to_dict()
             self.assertAlmostEqual(model.prob(row), expected.iloc[i], places=12)
 
+    def test_logodds(self):
+        model = models.LogitModel(["const", "x"], [-1.0, 2.0])
+        self.assertEqual(model.logodds({"const": 1.0, "x": 0.75}), 0.5)
+        self.assertAlmostEqual(model.prob({"const": 1.0, "x": 0.75}), 1 / (1 + np.exp(-0.5)))
+
     def test_prob_extreme_values(self):
         model = models.LogitModel(["const"], [-1000.0])
         self.assertEqual(model.prob({"const": 1.0}), 0.0)
@@ -42,20 +47,39 @@ class ModelBankTest(unittest.TestCase):
         self.assertIn((BASE, ()), self.bank.models)
         self.assertIn((RICH, INDICATORS), self.bank.models)
 
-    def test_complete_cases_per_model(self):
-        n_base = self.bank.model(BASE, []).n
-        n_chol = self.bank.model(BASE, ["high_chol"]).n
-        n_rich = self.bank.model(RICH, []).n
-        self.assertEqual(n_base, len(self.frame))
-        self.assertEqual(n_chol, int(self.frame["high_chol"].notna().sum()))
-        self.assertEqual(n_rich, int(self.frame["income_group"].notna().sum()))
+    def test_one_common_sample(self):
+        used = ["diabetes", "age", "sex", "income_group", "bp_pills", *INDICATORS, "weight"]
+        expected = int(self.frame[used].notna().all(axis=1).sum())
+        self.assertLess(expected, len(self.frame))  # the fake data has gaps
+        for model in self.bank.models.values():
+            self.assertEqual(model.n, expected)
+
+    def test_drops_zero_weight(self):
+        frame = self.frame.copy()
+        frame.loc[frame.index[:10], "weight"] = 0.0
+        sample = models.common_sample(frame, [BASE, RICH], INDICATORS)
+        self.assertFalse((sample["weight"] <= 0).any())
+
+    def test_cell_means_agree_across_knowledge(self):
+        # Every model has saturated age x sex cells, so within each cell the
+        # weighted mean of P(D | age, sex, z) equals P(D | age, sex).
+        sample = models.common_sample(self.frame, [BASE, RICH], INDICATORS)
+        people = sample.to_dict("records")
+        base = np.array([self.bank.prob(BASE, {}, p) for p in people])
+        rich = np.array([self.bank.prob(RICH, {}, p) for p in people])
+        cells = [features._cell(p["age"], p["sex"]) for p in people]
+        w = sample["weight"].to_numpy()
+        for cell in set(cells):
+            inside = np.array([c == cell for c in cells])
+            self.assertTrue(np.allclose(base[inside], base[inside][0]))
+            self.assertAlmostEqual(np.average(rich[inside], weights=w[inside]),
+                                   base[inside][0], delta=1e-8)
 
     def test_fit_equals_direct_fit(self):
-        X, _ = features.design_matrix(self.frame, RICH, ["high_bp"])
-        y = self.frame["diabetes"]
-        complete = X.notna().all(axis=1)
-        reference = sm.GLM(y[complete], X[complete], family=sm.families.Binomial(),
-                           var_weights=self.frame["weight"][complete]).fit(tol=1e-12)
+        sample = models.common_sample(self.frame, [BASE, RICH], INDICATORS)
+        X, _ = features.design_matrix(sample, RICH, ["high_bp"])
+        reference = sm.GLM(sample["diabetes"], X, family=sm.families.Binomial(),
+                           var_weights=sample["weight"]).fit(tol=1e-12)
         np.testing.assert_allclose(self.bank.model(RICH, ["high_bp"]).params,
                                    reference.params, rtol=1e-6)
 

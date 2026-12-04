@@ -22,9 +22,13 @@ class LogitModel:
         if len(self.columns) != len(self.params):
             raise ValueError("columns and params differ in length")
 
-    def prob(self, row):
+    def logodds(self, row):
+        """Log-odds z = sum_c params[c] * row[c]."""
         x = np.array([row[name] for name in self.columns], dtype=float)
-        z = float(x @ self.params)
+        return float(x @ self.params)
+
+    def prob(self, row):
+        z = self.logodds(row)
         if z >= 0:  # two branches avoid overflow in exp
             return 1.0 / (1.0 + math.exp(-z))
         return math.exp(z) / (1.0 + math.exp(z))
@@ -95,12 +99,30 @@ def fit_one(frame, knowledge, released, outcome="diabetes", weight_col="weight")
     return LogitModel(names, params, n=int(complete.sum()))
 
 
+def bank_columns(knowledge_sets, indicators, outcome="diabetes"):
+    """Frame columns that any model of the bank uses."""
+    facts = {fact for knowledge in knowledge_sets for fact in features.knowledge_key(knowledge)}
+    inputs = ["income_group" if fact == "income" else fact for fact in features.KNOWN_FACTS
+              if fact in facts]
+    return [outcome] + inputs + sorted(indicators)
+
+
+def common_sample(frame, knowledge_sets, indicators, weight_col="weight", outcome="diabetes"):
+    """Rows with every column the bank uses present and a positive weight."""
+    used = bank_columns(knowledge_sets, indicators, outcome)
+    keep = frame[used].notna().all(axis=1) & (frame[weight_col] > 0)
+    return frame[keep]
+
+
 def fit_bank(frame, knowledge_sets, indicators, weight_col="weight", outcome="diabetes"):
     """Fit one model per knowledge set and per subset of released indicators.
 
-    Each model uses its own complete cases: people missing an input that the
-    model does not use are kept.
+    All models are fitted on one common sample: the rows of frame with no
+    missing value in any column the bank uses (outcome, age, sex, income
+    group, bp_pills as needed, and all indicators) and a positive weight.
+    So the models describe the same people and can be compared directly.
     """
+    frame = common_sample(frame, knowledge_sets, indicators, weight_col, outcome)
     models = {}
     for knowledge in knowledge_sets:
         for released in subsets(indicators):
