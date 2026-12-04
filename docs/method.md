@@ -25,7 +25,7 @@ NHANES 2021–2023 (files DEMO_L, DIQ_L, GHB_L, BPQ_L, BMX_L, BPXO_L, TCHOL_L), 
   - `high_bp`: mean of the available `BPXOSY1–3 >= 140` or mean of `BPXODI1–3 >= 90`;
   - `high_chol`: `LBXTC >= 240` mg/dL.
 - **Age and sex cells:** ages 20–39, 40–49, 50–59, 60–69 and 70–80, crossed with sex (10 cells); `old` means age ≥ 60.
-- **Missing data:** complete cases. Weights are not readjusted for item nonresponse.
+- **Missing data:** complete cases. All models (twin and rich, every released subset) are fitted on one common sample: adults with no missing value in diabetes, income group, pills or any of the three indicators. Weights are not readjusted for item nonresponse.
 - **Expected sizes (unweighted):** 6,064 examined adults; 5,770 with D (974 cases); 5,026 also with income and pills (846); 4,607 also with all three indicators (755, main analysis).
 
 ## §2 What the twin reports
