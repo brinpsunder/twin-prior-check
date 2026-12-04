@@ -1,0 +1,221 @@
+import copy
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests.fake_data import fake_frame, hand_bank
+from twinprior import config, leakage, ledger, models, twin, verify
+
+YOUNG = {"age": 35, "sex": 1, "bmi_over_30": 1, "high_bp": 0, "high_chol": 1}
+
+# Young: bmi 0.8, bp 0.45, chol -0.3 bits. At limit 1 each recipient gets
+# line +0 bmi released (0.8), +1 bp denied (1.25), +2 chol released (0.8).
+BANK = hand_bank({"bmi_over_30": 0.8, "high_bp": 0.45, "high_chol": -0.3},
+                 {"bmi_over_30": 0.3, "high_bp": 0.45, "high_chol": 0.4})
+
+
+def write_records(path, records):
+    with Path(path).open("w", encoding="utf-8", newline="") as handle:
+        for record in records:
+            handle.write(ledger.canonical(record) + "\n")
+
+
+def rehash(records):
+    """Renumber and rehash the whole chain, as a forger would."""
+    prev = ledger.GENESIS
+    for seq, record in enumerate(records):
+        record["seq"], record["prev"] = seq, prev
+        record["hash"] = ledger.record_hash(record)
+        prev = record["hash"]
+    return records
+
+
+class VerifyTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "log.jsonl"
+        self.head = twin.share(BANK, YOUNG, self.path, clock=ledger.fixed_clock())["head"]
+        self.records = ledger.read(self.path)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def problems(self, records, forge=True, head=None):
+        write_records(self.path, rehash(records) if forge else records)
+        result = verify.verify(self.path, head)
+        self.assertFalse(result.ok)
+        return result.problems
+
+    def assertProblem(self, problems, text, line=None):
+        start = "" if line is None else f"line {line}: "
+        self.assertTrue(any(p.startswith(start) and text in p for p in problems), msg=problems)
+
+    def test_honest_log_is_ok(self):
+        result = verify.verify(self.path, self.head)
+        self.assertTrue(result.ok, msg=result.problems)
+        self.assertEqual((result.records, result.head), (10, self.head))
+        self.assertTrue(verify.verify(self.path).ok)
+
+    def test_edited_value(self):
+        self.records[1]["data"]["value"] = 0
+        problems = self.problems(self.records, forge=False)
+        self.assertProblem(problems, "line 2: stored hash does not match its contents")
+
+    def test_edited_bound(self):
+        self.records[3]["data"]["bound"] = 0.5
+        problems = self.problems(self.records, forge=False)
+        self.assertProblem(problems, "line 4: stored hash does not match its contents")
+        self.assertProblem(problems, "line 4: insurer high_chol: logged bound 0.5 bits, "
+                                     "recomputed 0.8")
+
+    def test_deleted_middle_line(self):
+        del self.records[4]
+        self.assertProblem(self.problems(self.records, forge=False), "line 5: seq is 5")
+
+    def test_truncated_end_needs_head(self):
+        write_records(self.path, self.records[:-2])
+        self.assertTrue(verify.verify(self.path).ok)  # documented limit of check_chain
+        result = verify.verify(self.path, self.head)
+        self.assertFalse(result.ok)
+        self.assertProblem(result.problems, "the kept head is not in the log")
+
+    def test_forged_bound_with_valid_chain(self):
+        self.records[4]["data"]["bound"] = 0.91
+        problems = self.problems(self.records)
+        self.assertEqual(problems,
+                         ["line 5: health_app bmi_over_30: logged bound 0.91 bits, recomputed 0.8"])
+
+    def test_forged_chain_fails_kept_head(self):
+        self.records[1]["time"] = "2030-01-01T00:00:00+00:00"
+        problems = self.problems(self.records, head=self.head)
+        self.assertEqual(len(problems), 1)
+        self.assertProblem(problems, "but the kept head is")
+
+    def test_forged_spent_and_cost(self):
+        self.records[1]["data"]["cost"] = 0.3
+        self.records[2]["data"]["spent"] = 0.3
+        problems = self.problems(self.records)
+        self.assertEqual(problems, [
+            "line 2: insurer bmi_over_30: logged cost 0.3 bits, recomputed 0.8",
+            "line 3: insurer high_bp: logged spent 0.3 bits, recomputed 0.8"])
+
+    def test_denied_turned_into_release(self):
+        self.records[2]["kind"] = "release"
+        self.records[2]["data"] = {"recipient": "insurer", "indicator": "high_bp", "value": 0,
+                                   "bound": 1.25, "cost": 0.45, "spent": 1.25}
+        problems = self.problems(self.records)
+        self.assertProblem(problems, "line 3: insurer high_bp: release goes over the limit")
+        self.assertProblem(problems, "line 3: insurer high_bp: logged spent 1.25 bits is over")
+
+    def test_release_turned_into_denied(self):
+        self.records[3]["kind"] = "denied"
+        self.records[3]["data"] = {"recipient": "insurer", "indicator": "high_chol",
+                                   "bound_if_released": 0.8, "spent": 0.8}
+        self.assertProblem(self.problems(self.records),
+                           "line 4: insurer high_chol: denied, but bound 0.8 bits fits the limit")
+
+    def test_same_indicator_twice(self):
+        extra = copy.deepcopy(self.records[1])
+        problems = self.problems(self.records + [extra])
+        self.assertEqual(problems,
+                         ["line 11: insurer bmi_over_30: already released to this recipient"])
+
+    def test_release_after_order_ended(self):
+        extra = copy.deepcopy(self.records[2])
+        extra["kind"] = "release"
+        extra["data"] = {"recipient": "insurer", "indicator": "high_bp", "value": 0,
+                         "bound": 1.25, "cost": 0.45, "spent": 1.25}
+        problems = self.problems(self.records + [extra])
+        self.assertEqual(problems, ["line 11: insurer high_bp: decided after the filter order "
+                                    "ended (bmi_over_30, high_bp, high_chol)"])
+
+    def test_out_of_order(self):
+        self.records[1], self.records[2] = self.records[2], self.records[1]
+        problems = self.problems(self.records)
+        self.assertProblem(problems, "line 2: insurer high_bp: logged bound if released 1.25")
+        self.assertProblem(problems, "line 2: insurer high_bp: denied, but bound 0.45 bits fits")
+        self.assertProblem(problems, "line 3: insurer bmi_over_30: decided after the filter "
+                                     "had moved past it")
+
+    def test_bad_fields(self):
+        cases = [
+            ("recipient", "neighbour", "unknown recipient 'neighbour'"),
+            ("indicator", "smoker", "indicator 'smoker' is not in the filter order"),
+            ("value", True, "value is True, not 0 or 1"),
+            ("value", 2, "value is 2, not 0 or 1"),
+            ("bound", "0.8", "bound is '0.8', not a finite number"),
+            ("spent", None, "spent is None, not a finite number"),
+        ]
+        for key, value, text in cases:
+            records = copy.deepcopy(self.records)
+            records[1]["data"][key] = value
+            self.assertProblem(self.problems(records), text, line=2)
+        records = copy.deepcopy(self.records)
+        del records[1]["data"]["cost"]
+        self.assertProblem(self.problems(records), "line 2: release record has fields")
+
+    def test_forged_setup_models(self):
+        model = self.records[0]["data"]["twin_models"]["models"]
+        for item in model:
+            if item["released"] == ["bmi_over_30"]:
+                item["params"][item["columns"].index("bmi_over_30")] = 0.0
+        problems = self.problems(self.records)
+        self.assertProblem(problems, "line 2: insurer bmi_over_30: logged bound 0.8 bits, "
+                                     "recomputed 0")
+
+    def test_bad_setup(self):
+        changes = [
+            (lambda d: d["patient"].update(income_group="low"), "age and sex, and nothing else"),
+            (lambda d: d["patient"].update(age=None), "bad age or sex"),
+            (lambda d: d["patient"].update(sex=True), "bad age or sex"),
+            (lambda d: d.update(limit_bits="1"), "bad limit"),
+            (lambda d: d.update(order=["high_bp", "high_bp"]), "bad filter order"),
+            (lambda d: d.update(recipients=[1]), "bad recipients"),
+            (lambda d: d.update(version=2), "unknown schema"),
+            (lambda d: d["twin_models"]["models"].pop(), "setup lacks the twin model"),
+            (lambda d: d["twin_models"]["models"][0].update(knowledge=["age", "sex", "income"]),
+             "the twin assumes only age and sex"),
+            (lambda d: d["twin_models"]["models"][0]["params"].pop(), "cannot read the twin"),
+            (lambda d: d.pop("twin_models"), "cannot read the twin models"),
+        ]
+        for change, text in changes:
+            records = copy.deepcopy(self.records)
+            change(records[0]["data"])
+            problems = self.problems(records)
+            self.assertProblem(problems, text, line=1)
+
+    def test_empty_missing_and_broken_files(self):
+        self.assertFalse(verify.verify(Path(self.tmp.name) / "missing.jsonl").ok)
+        self.path.write_text("")
+        self.assertEqual(verify.verify(self.path).problems, ["the log has no records"])
+        self.path.write_text("not json\n")
+        self.assertProblem(verify.verify(self.path).problems, "line 1: not valid JSON")
+
+    def test_first_record_not_setup(self):
+        problems = self.problems(self.records[1:])
+        self.assertProblem(problems, "no setup record")
+
+
+class FittedVerifyTest(unittest.TestCase):
+    """End to end on a bank fitted to fake people: share, then verify."""
+
+    @classmethod
+    def setUpClass(cls):
+        frame = fake_frame(n=1500, seed=1)
+        cls.bank = models.fit_bank(frame, [leakage.TWIN, leakage.RICH], config.INDICATORS)
+        cls.people = frame.dropna().iloc[::150].to_dict("records")
+
+    def test_share_then_verify(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for k, person in enumerate(self.people):
+                for limit in (0.5, 1.0, 2.0):
+                    path = Path(tmp) / f"{k}_{limit}.jsonl"
+                    out = twin.share(self.bank, person, path, limit_bits=limit)
+                    result = verify.verify(path, out["head"])
+                    self.assertTrue(result.ok, msg=result.problems)
+                    for s in out["recipients"]:
+                        self.assertLessEqual(s["REP"], limit)
+
+
+if __name__ == "__main__":
+    unittest.main()
