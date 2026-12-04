@@ -72,12 +72,47 @@ class VerifyTest(unittest.TestCase):
         del self.records[4]
         self.assertProblem(self.problems(self.records, forge=False), "line 5: seq is 5")
 
-    def test_truncated_end_needs_head(self):
+    def test_truncated_end(self):
         write_records(self.path, self.records[:-2])
-        self.assertTrue(verify.verify(self.path).ok)  # documented limit of check_chain
+        problems = verify.verify(self.path).problems  # check_chain alone cannot see this
+        self.assertEqual(problems, ["family_member: no decision for high_bp, high_chol; the "
+                                    "filter decides every indicator in order, so the log is "
+                                    "incomplete"])
         result = verify.verify(self.path, self.head)
-        self.assertFalse(result.ok)
         self.assertProblem(result.problems, "the kept head is not in the log")
+
+    def test_incomplete_decisions(self):
+        cases = [
+            ("drop a release", self.records[:3] + self.records[4:],
+             "insurer: no decision for high_chol"),
+            ("drop a denial", self.records[:2] + self.records[3:],
+             "line 3: insurer high_chol: skips high_bp"),
+            ("drop a whole recipient", self.records[:7], "family_member: no decision for "
+                                                         "bmi_over_30, high_bp, high_chol"),
+            ("setup only", self.records[:1], "insurer: no decision for"),
+        ]
+        for label, records, text in cases:
+            with self.subTest(label):
+                self.assertProblem(self.problems(copy.deepcopy(records)), text)
+
+    def test_recipient_never_decided(self):
+        self.records[0]["data"]["recipients"].append("employer")
+        self.assertProblem(self.problems(self.records), "employer: no decision for")
+
+    def test_recipient_removed_from_setup(self):
+        self.records[0]["data"]["recipients"].remove("family_member")
+        self.assertProblem(self.problems(self.records),
+                           "unknown recipient 'family_member'", line=8)
+
+    def test_recipient_blocks_reordered_are_fine(self):
+        self.records[1:4], self.records[4:7] = self.records[4:7], self.records[1:4]
+        write_records(self.path, rehash(self.records))
+        self.assertTrue(verify.verify(self.path).ok)
+
+    def test_values_differ_between_recipients(self):
+        self.records[4]["data"]["value"] = 0
+        self.assertEqual(self.problems(self.records), [
+            "line 5: health_app bmi_over_30: value 0 differs from value 1 released to insurer"])
 
     def test_forged_bound_with_valid_chain(self):
         self.records[4]["data"]["bound"] = 0.91
@@ -132,10 +167,8 @@ class VerifyTest(unittest.TestCase):
     def test_out_of_order(self):
         self.records[1], self.records[2] = self.records[2], self.records[1]
         problems = self.problems(self.records)
-        self.assertProblem(problems, "line 2: insurer high_bp: logged bound if released 1.25")
-        self.assertProblem(problems, "line 2: insurer high_bp: denied, but bound 0.45 bits fits")
-        self.assertProblem(problems, "line 3: insurer bmi_over_30: decided after the filter "
-                                     "had moved past it")
+        self.assertProblem(problems, "line 2: insurer high_bp: skips bmi_over_30")
+        self.assertProblem(problems, "line 4: insurer high_chol: skips high_bp")
 
     def test_bad_fields(self):
         cases = [

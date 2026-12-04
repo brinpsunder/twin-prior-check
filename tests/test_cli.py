@@ -71,7 +71,8 @@ class VerifyCorrectCliTest(unittest.TestCase):
         self.log.write_text("".join(lines[:-1]), encoding="utf-8")
         code, out = run(["verify", str(self.log), "--head", self.head])
         self.assertEqual(code, 1)
-        self.assertIn("FAILED: 1 problems", out)
+        self.assertIn("FAILED: 2 problems", out)
+        self.assertIn("the kept head is not in the log", out)
 
     def test_correct(self):
         code, out = run(["correct", str(self.log), "--recipient", "insurer", "--income", "low",
