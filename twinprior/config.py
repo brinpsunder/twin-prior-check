@@ -38,3 +38,7 @@ INCOME_HIGH = 3.5            # INDFMPIR at or above this: income_group "high"
 # Age bands (years, inclusive) crossed with sex give 10 age x sex cells.
 AGE_BANDS = ((20, 39), (40, 49), (50, 59), (60, 69), (70, 80))
 OLD_AGE = 60                 # "old" flag: age >= 60, used in release interactions
+
+# Definition: docs/method.md §6
+SYNTH_N = 20_000             # people in the synthetic demo population
+SYNTH_SEED = 20231           # fixed seed for the synthetic draws
