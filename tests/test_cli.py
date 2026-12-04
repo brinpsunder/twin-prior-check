@@ -16,17 +16,19 @@ YOUNG = {"age": 35, "sex": 1, "bmi_over_30": 1, "high_bp": 0, "high_chol": 0}
 
 
 def run(argv):
+    """Exit code and output, with wrapped lines joined back into single spaces."""
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         code = main(argv)
-    return code, out.getvalue()
+    return code, " ".join(out.getvalue().split())
 
 
 class CliTest(unittest.TestCase):
     def test_stub_commands_parse(self):
         for command in COMMANDS:
             if command not in HANDLERS:
-                self.assertEqual(main([command]), 1)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(main([command]), 1)
 
     def test_synth_dispatches(self):
         with mock.patch("twinprior.synth.main", return_value=0) as run:
@@ -37,6 +39,17 @@ class CliTest(unittest.TestCase):
         with mock.patch("twinprior.synth.main") as run, \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(main(["synth", "--x"]), 2)
+        run.assert_not_called()
+
+    def test_demo_dispatches(self):
+        with mock.patch("twinprior.demo.main", return_value=0) as run:
+            self.assertEqual(main(["demo"]), 0)
+        run.assert_called_once_with()
+
+    def test_demo_rejects_extra_arguments(self):
+        with mock.patch("twinprior.demo.main") as run, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["demo", "--x"]), 2)
         run.assert_not_called()
 
     def test_unknown_command_exits(self):
@@ -64,15 +77,15 @@ class VerifyCorrectCliTest(unittest.TestCase):
         code, out = run(["verify", str(self.log), "--head", self.head])
         self.assertEqual(code, 0)
         self.assertIn("OK: 10 records, chain intact, all bounds recomputed", out)
-        self.assertIn("limit: 1 bits", out)
-        self.assertIn("insurer: released bmi_over_30, high_chol; reported bound REP 0.80", out)
+        self.assertIn("limit: 1 bit order:", out)
+        self.assertIn("insurer, health_app, family_member: released bmi_over_30, high_chol;", out)
         self.assertIn(f"head: {self.head}", out)
 
     def test_verify_agreed_limit(self):
         self.assertEqual(run(["verify", str(self.log), "--limit", "1"])[0], 0)
         code, out = run(["verify", str(self.log), "--limit", "0.5"])
         self.assertEqual(code, 1)
-        self.assertIn("FAILED: 1 problem\n", out)
+        self.assertIn("FAILED: 1 problem line 1:", out)
         self.assertIn("the agreed limit is 0.5 bits", out)
 
     def test_verify_problems(self):
@@ -109,10 +122,19 @@ class VerifyCorrectCliTest(unittest.TestCase):
         code, out = run(["correct", str(self.log), "--recipient", "insurer", "--income", "low",
                          "--pills", "1", "--models", str(self.models)])
         self.assertEqual(code, 0)
-        self.assertIn("insurer: under the model, a recipient who knows low income and "
-                      "blood-pressure pills", out)
+        self.assertIn("insurer: under the model, a recipient who knows the patient has low "
+                      "income and takes blood-pressure pills", out)
         self.assertIn("P model", out)
         self.assertNotIn("health_app", out)
+
+    def test_correct_agreed_limit(self):
+        args = ["correct", str(self.log), "--income", "low", "--pills", "1",
+                "--models", str(self.models)]
+        self.assertEqual(run(args + ["--limit", "1"])[0], 0)
+        code, out = run(args + ["--limit", "0.5"])
+        self.assertEqual(code, 1)
+        self.assertIn("does not verify", out)
+        self.assertIn("the agreed limit is 0.5 bits", out)
 
     def test_correct_fails_closed(self):
         code, out = run(["correct", str(self.log), "--income", "low", "--pills", "1",

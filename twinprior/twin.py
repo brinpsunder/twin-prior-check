@@ -19,7 +19,7 @@ one hash-chained log per patient (ledger.Ledger):
 import math
 import numbers
 
-from twinprior import budget, config, leakage, ledger, models
+from twinprior import budget, config, leakage, ledger, models, text
 from twinprior.verify import SCHEMA, VERSION
 
 
@@ -80,17 +80,19 @@ def twin_models(bank, order):
     return data
 
 
-def summary(bank, facts, recipient, values, limit):
+def summary(bank, facts, recipient, values, limit, order=config.INDICATORS):
     """What the patient sees for one recipient.
 
     REP = eps_A(S; a) (docs/method.md §2) and the largest probability of
-    diabetes it allows from the twin's own P(D | a).
+    diabetes it allows from the twin's own P(D | a). withheld: the
+    indicators of order that were not released.
     """
     released = tuple(values)
     rep = leakage.bound(bank, facts, released)
     p_cell = bank.prob(leakage.TWIN, {}, facts)
     return {
-        "recipient": recipient, "released": list(released), "values": dict(values),
+        "recipient": recipient, "released": list(released),
+        "withheld": [name for name in order if name not in values], "values": dict(values),
         "REP": rep, "limit": limit, "p_cell": p_cell,
         "p_max": leakage.max_probability(p_cell, rep),
     }
@@ -141,7 +143,7 @@ def share(bank, patient, path, recipients=config.RECIPIENTS,
                 records.append(("denied", {
                     "recipient": recipient, "indicator": name,
                     "bound_if_released": bound, "spent": decision.spent_after}))
-        summaries.append(summary(bank, facts, recipient, released, limit_bits))
+        summaries.append(summary(bank, facts, recipient, released, limit_bits, order))
 
     log = ledger.Ledger(path, clock=clock)
     if log.head() != ledger.GENESIS:
@@ -151,13 +153,29 @@ def share(bank, patient, path, recipients=config.RECIPIENTS,
     return {"head": log.head(), "recipients": summaries}
 
 
-def format_summary(summaries):
-    """Plain-language lines for the patient, one per recipient."""
-    lines = []
+def format_summary(summaries, width=text.WIDTH):
+    """Plain-language lines for the patient, wrapped at width.
+
+    Recipients with the same decisions and numbers share one entry that names
+    them all. When that is every recipient, a last sentence says why.
+    """
+    groups = {}
     for s in summaries:
-        shared = ", ".join(s["released"]) or "nothing"
-        lines.append(
-            f"{s['recipient']}: shared {shared}; reported bound {s['REP']:.2f} bits "
-            f"(limit {s['limit']:g}). From a {s['p_cell']:.1%} chance of diabetes for your "
-            f"age and sex, this recipient's estimate can rise to at most {s['p_max']:.1%}.")
+        key = (tuple(s["released"]), tuple(s["withheld"]), s["REP"], s["limit"],
+               s["p_cell"], s["p_max"])
+        groups.setdefault(key, []).append(s)
+    lines = []
+    for group in groups.values():
+        s = group[0]
+        whose = "this recipient's" if len(group) == 1 else "each recipient's"
+        lines += text.wrap(
+            f"{', '.join(g['recipient'] for g in group)}: "
+            f"shared {', '.join(s['released']) or 'nothing'}; "
+            f"withheld {', '.join(s['withheld']) or 'nothing'}; "
+            f"reported bound {s['REP']:.2f} bits (limit {text.bits(s['limit'])}). "
+            f"From a {s['p_cell']:.1%} chance of diabetes for this age and sex, the twin "
+            f"reports that {whose} estimate can rise to at most {s['p_max']:.1%}.", width)
+    if len(groups) == 1 and len(summaries) > 1:
+        lines += text.wrap("Every recipient gets the same decisions: the filter uses only "
+                           "age, sex and the limit.", width, hang="")
     return "\n".join(lines)

@@ -15,21 +15,15 @@ def run_verify(argv):
     parser.add_argument("--limit", type=float, help="the limit in bits you agreed to")
     args = parser.parse_args(argv)
     result = verify.verify(args.log, args.head, args.limit)
-    if result.ok:
-        print(f"OK: {result.records} records, chain intact, all bounds recomputed")
-        for line in verify.describe(result):
-            print(line)
-        print(f"head: {result.head}")
-        return 0
-    count = len(result.problems)
-    print(f"FAILED: {count} problem{'' if count == 1 else 's'}")
-    for problem in result.problems:
-        print(f"  {problem}")
-    return 1
+    print("\n".join(verify.report(result)))
+    return 0 if result.ok else 1
 
 
 def run_correct(argv):
-    """python -m twinprior correct LOG --income low --pills 1 --models MODELS.json."""
+    """python -m twinprior correct LOG --income low --pills 1 --models MODELS.json.
+
+    --head and --limit are passed to verify, with the same meaning as there.
+    """
     from twinprior import correct
 
     parser = argparse.ArgumentParser(prog="twinprior correct")
@@ -40,11 +34,12 @@ def run_correct(argv):
     parser.add_argument("--models", required=True,
                         help="JSON model bank with twin and rich models (ModelBank.to_dict)")
     parser.add_argument("--head", help="head hash kept from earlier")
+    parser.add_argument("--limit", type=float, help="the limit in bits you agreed to")
     args = parser.parse_args(argv)
     try:
         rows = correct.correct(args.log, correct.load_bank(args.models), args.income,
                                args.pills, [args.recipient] if args.recipient else None,
-                               args.head)
+                               args.head, args.limit)
     except (OSError, KeyError, TypeError, ValueError, OverflowError) as error:
         print(f"cannot correct: {error}")
         return 1
@@ -60,7 +55,15 @@ def _synth(rest):
     return synth.main()
 
 
-HANDLERS = {"verify": run_verify, "correct": run_correct, "synth": _synth}
+def _demo(rest):
+    if rest:
+        print(f"demo takes no arguments, got: {' '.join(rest)}")
+        return 2
+    from twinprior import demo
+    return demo.main()
+
+
+HANDLERS = {"demo": _demo, "verify": run_verify, "correct": run_correct, "synth": _synth}
 
 
 def main(argv=None):

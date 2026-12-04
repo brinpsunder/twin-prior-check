@@ -10,7 +10,7 @@ record that cannot be checked is a problem, and an empty log is never OK.
 import math
 from dataclasses import dataclass, field
 
-from twinprior import budget, config, features, leakage, ledger, models
+from twinprior import budget, config, features, leakage, ledger, models, text
 
 SCHEMA = "twinprior-log"  # written in the setup record by twin.share
 VERSION = 1
@@ -86,7 +86,8 @@ def _twin_bank(data, order):
         if (not isinstance(params, list) or len(params) != len(item["columns"])
                 or not all(_number(b) for b in params)):
             raise ValueError(f"twin model {released} needs one finite number per column")
-        if item["n"] is not None and (type(item["n"]) is not int or item["n"] < 0):
+        if item["n"] is not None and (type(item["n"]) is not int or not _number(item["n"])
+                                      or item["n"] < 0):
             raise ValueError(f"twin model {released} has a bad n {item['n']!r}")
         found[key] = models.LogitModel(item["columns"], params, item["n"])
     if set(found) != wanted:
@@ -192,7 +193,7 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
             shared.setdefault(name, (data["value"], recipient))
         if abs(data["bound"] - total) > TOLERANCE:
             problems.append(f"{where}: logged bound {_fmt(data['bound'])} bits, "
-                            f"recomputed {_fmt(total)}")
+                            f"recomputed {_fmt(total)} bits")
         if account.allows(total):
             cost = account.charge_to(total)
         else:
@@ -202,7 +203,7 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
             account.spent = max(account.spent, total)
         if abs(data["cost"] - cost) > TOLERANCE:
             problems.append(f"{where}: logged cost {_fmt(data['cost'])} bits, "
-                            f"recomputed {_fmt(cost)}")
+                            f"recomputed {_fmt(cost)} bits")
         if data["spent"] > limit:
             problems.append(f"{where}: logged spent {_fmt(data['spent'])} bits "
                             f"is over the limit {_fmt(limit)}")
@@ -210,13 +211,13 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
     else:
         if abs(data["bound_if_released"] - total) > TOLERANCE:
             problems.append(f"{where}: logged bound if released {_fmt(data['bound_if_released'])}"
-                            f" bits, recomputed {_fmt(total)}")
+                            f" bits, recomputed {_fmt(total)} bits")
         if account.allows(total):
             problems.append(f"{where}: denied, but bound {_fmt(total)} bits fits the limit "
                             f"{_fmt(limit)} (spent {_fmt(account.spent)})")
     if abs(data["spent"] - account.spent) > TOLERANCE:
         problems.append(f"{where}: logged spent {_fmt(data['spent'])} bits, "
-                        f"recomputed {_fmt(account.spent)}")
+                        f"recomputed {_fmt(account.spent)} bits")
     return problems
 
 
@@ -247,8 +248,8 @@ def verify_records(records, head=None, limit=None):
         return result
     result.cell, result.limit, result.order = first["data"]["patient"], limit, order
     if agreed is not None and limit != agreed:
-        result.problems.append(f"line 1: the log's limit is {_fmt(limit)} bits, but the agreed "
-                               f"limit is {_fmt(agreed)} bits")
+        result.problems.append(f"line 1: the log's limit is {text.bits(limit)}, but the agreed "
+                               f"limit is {text.bits(agreed)}")
 
     states = {r: {"budget": budget.Budget(limit), "released": [], "position": -1}
               for r in recipients}
@@ -297,20 +298,39 @@ def verify(path, head=None, limit=None):
     return verify_records(records, head, limit)
 
 
-def describe(result):
-    """Plain lines saying what an OK result checked (cell, limit, order, REP per recipient)."""
+def describe(result, width=text.WIDTH):
+    """Plain lines saying what an OK result checked (cell, limit, order, REP per recipient).
+
+    Recipients with the same releases and REP share one line that names them all.
+    """
     low, high = result.cell["age_band"]
     sex = "women" if result.cell["sex"] == 1 else "men"
     if result.order == config.INDICATORS:
         note = "the default order of docs/method.md §2"
     else:
         note = f"not the default order of docs/method.md §2: {', '.join(config.INDICATORS)}"
-    lines = [f"patient cell: {sex} aged {low}-{high} (the log does not hold the exact age)",
-             f"limit: {result.limit:g} bits",
-             f"order: {', '.join(result.order)} ({note})"]
+    lines = [*text.wrap(f"patient cell: {sex} aged {low}-{high} (the log does not hold the "
+                        "exact age)", width),
+             f"limit: {text.bits(result.limit)}",
+             *text.wrap(f"order: {', '.join(result.order)} ({note})", width)]
+    groups = {}
     for name, item in result.recipients.items():
-        released = ", ".join(item["released"]) or "nothing"
-        lines.append(f"  {name}: released {released}; reported bound REP {item['REP']:.2f} bits")
+        groups.setdefault((tuple(item["released"]), item["REP"]), []).append(name)
+    for (released, rep), names in groups.items():
+        lines += text.wrap(f"{', '.join(names)}: released {', '.join(released) or 'nothing'}; "
+                           f"REP {rep:.2f} bits", width, indent="  ")
+    return lines
+
+
+def report(result, width=text.WIDTH):
+    """What verify prints: OK with what was checked and the head, or FAILED with the problems."""
+    if result.ok:
+        return ([f"OK: {result.records} records, chain intact, all bounds recomputed"]
+                + describe(result, width) + [f"head: {result.head}"])
+    count = len(result.problems)
+    lines = [f"FAILED: {count} problem{'' if count == 1 else 's'}"]
+    for problem in result.problems:
+        lines += text.wrap(problem, width, indent="  ")
     return lines
 
 

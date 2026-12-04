@@ -9,7 +9,7 @@ is computed from a log that does not check out.
 """
 import json
 
-from twinprior import leakage, ledger, models, verify
+from twinprior import leakage, ledger, models, text, verify
 
 INCOME_GROUPS = ("low", "middle", "high")
 
@@ -30,10 +30,12 @@ def _same_twin(bank, twin_bank):
                              "the one in the log; use the bank the twin was built from")
 
 
-def correct(path, bank, income, pills, recipients=None, head=None):
+def correct(path, bank, income, pills, recipients=None, head=None, limit=None):
     """Corrected numbers for each recipient (all in the log if recipients is None).
 
-    income: "low", "middle" or "high"; pills: 0 or 1. Returns a list of
+    income: "low", "middle" or "high"; pills: 0 or 1. head and limit are
+    passed to verify (a kept head hash, the limit in bits the patient agreed
+    to). Returns a list of
     dicts with the leakage.decompose parts (REP, know, rel, tot, delta,
     factor, rep, part_b, slack, bound_rich) plus the recipient, released
     values, p_twin_max = the largest probability the twin's REP allows from
@@ -47,7 +49,7 @@ def correct(path, bank, income, pills, recipients=None, head=None):
     if isinstance(pills, bool) or pills not in (0, 1):
         raise ValueError(f"pills must be 0 or 1, got {pills!r}")
     records = ledger.read(path)
-    checked = verify.verify_records(records, head)
+    checked = verify.verify_records(records, head, limit)
     if not checked.ok:
         raise ValueError("the log does not verify:\n" + "\n".join(checked.problems))
     facts, twin_bank, _limit, _order, logged = verify.setup_bank(records[0]["data"])
@@ -80,33 +82,38 @@ def correct(path, bank, income, pills, recipients=None, head=None):
 
 def explain(row):
     """One plain-language line for a row of correct()."""
-    known = f"{row['income']} income and {'' if row['pills'] else 'no '}blood-pressure pills"
+    pills = "takes" if row["pills"] else "does not take"
+    known = f"the patient has {row['income']} income and {pills} blood-pressure pills"
     numbers = (f"model estimate of what it could infer: {row['p_real']:.1%} chance of "
                f"diabetes; the twin's bound allows at most {row['p_twin_max']:.1%}")
     if row["factor"] <= 1:
-        return (f"{row['recipient']}: under the model, knowing {known} does not take this "
-                f"recipient past the twin's bound (one-sided; odds {row['factor']:.2f}x the "
-                f"largest odds the twin reported; {numbers}).")
+        return (f"{row['recipient']}: under the model, a recipient who knows {known} stays "
+                f"within the twin's bound (one-sided; odds {row['factor']:.2f}x the largest "
+                f"odds the twin reported; {numbers}).")
     return (f"{row['recipient']}: under the model, a recipient who knows {known} has odds "
             f"{row['factor']:.2f}x the largest odds the twin reported ({numbers}).")
 
 
-def format_table(rows):
-    """Correction table (bits unless marked) and one explanation line per recipient."""
-    header = (f"{'recipient':<14}{'REP':>7}{'KNOW':>7}{'REL':>7}{'TOT':>7}{'gap':>7}{'F':>7}"
-              f"{'eps_AZ':>8}{'P twin':>8}{'P model':>8}  released")
-    lines = [header]
+def format_table(rows, width=text.WIDTH):
+    """Correction table (bits unless marked, 80 characters wide), then the released values,
+    a legend and one explanation per recipient, wrapped at width."""
+    lines = [f"{'recipient':<14}{'REP':>7}{'KNOW':>7}{'REL':>7}{'TOT':>7}{'gap':>7}{'F':>7}"
+             f"{'eps_AZ':>8}{'P twin':>8}{'P model':>8}"]
     for row in rows:
-        released = ",".join(f"{k}={v}" for k, v in row["values"].items()) or "-"
         lines.append(
             f"{row['recipient']:<14}{row['REP']:>7.2f}{row['know']:>7.2f}{row['rel']:>7.2f}"
             f"{row['tot']:>7.2f}{row['delta']:>7.2f}{row['factor']:>7.2f}"
-            f"{row['bound_rich']:>8.2f}{row['p_twin_max']:>8.1%}{row['p_real']:>8.1%}  {released}")
+            f"{row['bound_rich']:>8.2f}{row['p_twin_max']:>8.1%}{row['p_real']:>8.1%}")
+    for row in rows:
+        released = ", ".join(f"{k}={v}" for k, v in row["values"].items()) or "nothing"
+        lines += text.wrap(f"released to {row['recipient']}: {released}", width)
     lines.append("")
-    lines.append("REP: bound the twin reported; KNOW: what income and pills alone reveal; "
-                 "REL: what the releases add on top; TOT = KNOW + REL; gap = TOT - REP; "
-                 "F = 2^gap; eps_AZ: the twin's bound recomputed with income and pills known; "
-                 "P twin: largest chance of diabetes the twin's bound allows; P model: model "
-                 "estimate of what a recipient who knows this could infer (not your own chance).")
-    lines += [explain(row) for row in rows]
+    lines += text.wrap(
+        "REP: bound the twin reported; KNOW: what income and pills alone reveal; "
+        "REL: what the releases add on top; TOT = KNOW + REL; gap = TOT - REP; "
+        "F = 2^gap; eps_AZ: the twin's bound recomputed with income and pills known; "
+        "P twin: largest chance of diabetes the twin's bound allows; P model: model "
+        "estimate of what a recipient who knows this could infer (not this patient's actual risk).", width)
+    for row in rows:
+        lines += text.wrap(explain(row), width)
     return "\n".join(lines)
