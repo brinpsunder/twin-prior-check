@@ -11,6 +11,7 @@ class TextTest(unittest.TestCase):
         self.assertTrue(lines[0].startswith("  word"))
         self.assertTrue(all(line.startswith("    word") for line in lines[1:]))
         self.assertEqual(" ".join(" ".join(lines).split()), words)
+        self.assertTrue(all(line.startswith("word") for line in text.wrap(words, 30, hang="")))
 
     def test_long_words_are_not_split(self):
         digest = "a" * 64
