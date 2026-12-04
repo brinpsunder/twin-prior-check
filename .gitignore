@@ -1,0 +1,11 @@
+# NHANES raw files are downloaded, never committed
+data/raw/
+*.xpt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
