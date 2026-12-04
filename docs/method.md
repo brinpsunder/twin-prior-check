@@ -26,7 +26,7 @@ NHANES 2021–2023 (files DEMO_L, DIQ_L, GHB_L, BPQ_L, BMX_L, BPXO_L, TCHOL_L), 
   - `high_chol`: `LBXTC >= 240` mg/dL.
 - **Age and sex cells:** ages 20–39, 40–49, 50–59, 60–69 and 70–80, crossed with sex (10 cells); `old` means age ≥ 60.
 - **Missing data:** complete cases. All models (twin and rich, every released subset) are fitted on one common sample: adults with no missing value in diabetes, income group, pills or any of the three indicators. Weights are not readjusted for item nonresponse.
-- **Expected sizes (unweighted):** 6,064 examined adults; 5,770 with D (974 cases); 5,026 also with income and pills (846); 4,607 also with all three indicators (755, main analysis).
+- **Expected sizes (unweighted):** 6,064 examined adults, of whom 5,792 have a positive phlebotomy weight; 5,770 with D (974 cases); 5,026 also with income and pills (846); 4,607 also with all three indicators (755, main analysis).
 
 ## §2 What the twin reports
 
@@ -108,6 +108,8 @@ The synthetic population is used only for the demo, never for results.
 6. blood-pressure indicator given all of the above;
 7. cholesterol indicator given all of the above.
 
+Steps 3–7 are weighted logistic models with the age and sex cell and the earlier variables as main effects. The indicator models (steps 5–7) also include `diabetes × old`, and the blood-pressure model (step 6) also includes `pills × diabetes`, because the analysis models in §2 and §3 use the matching terms (`R_j · old`, `high_bp × pills`). The population has N = 20,000 people, drawn with seed 20231.
+
 **What is published:** only aggregate parameters and the sampled file, with no NHANES identifiers.
 
-**Check:** with N ≈ 20,000 synthetic people, each of these must fall within its NHANES 95% confidence interval from §4: the prevalence of diabetes, pills, low income and each of the three indicators; the odds ratios for low income and for pills (adjusted for the age and sex cell); and the odds ratio of diabetes for each indicator.
+**Check:** with N ≈ 20,000 synthetic people, each of these must fall within its NHANES 95% confidence interval from §4: the prevalence of diabetes, pills, low income and each of the three indicators; the odds ratios for low income and for pills (adjusted for the age and sex cell and for each other, as in the §3 rich model with no releases); and the odds ratio of diabetes for each indicator.
