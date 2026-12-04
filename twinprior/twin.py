@@ -7,37 +7,66 @@ run of the release filter (budget.run_filter). Every decision is written to
 one hash-chained log per patient (ledger.Ledger):
 
   setup    (first record) what verify needs to recompute every bound without
-           the twin's code or data: the patient's age and sex (the only facts
-           the twin assumes a recipient knows), the limit, the filter order,
-           the recipients and the twin models' parameters.
+           the twin's code or data: the patient's age-sex cell (the only fact
+           the twin assumes a recipient knows; the exact age is not stored),
+           the limit, the filter order, the recipients and the twin models'
+           parameters.
   release  {recipient, indicator, value, bound, cost, spent}
            value is the patient's own 0 / 1 value that was shared; bound is
            eps_A of the recipient's released set after this release.
   denied   {recipient, indicator, bound_if_released, spent}
 """
 import math
+import numbers
 
-from twinprior import budget, config, features, leakage, ledger, models
+from twinprior import budget, config, leakage, ledger, models
+from twinprior.verify import SCHEMA, VERSION
 
-SCHEMA = "twinprior-log"
-VERSION = 1
+
+def _real(value):
+    """True for a finite real number that is not a bool."""
+    if not isinstance(value, numbers.Real) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def age_band(age):
+    """The (low, high) band of config.AGE_BANDS that holds age; ValueError outside all bands."""
+    if not _real(age) or not config.AGE_BANDS[0][0] <= age <= config.AGE_BANDS[-1][1]:
+        raise ValueError(f"age must be a number from {config.AGE_BANDS[0][0]} "
+                         f"to {config.AGE_BANDS[-1][1]}, got {age!r}")
+    return next(band for band in reversed(config.AGE_BANDS) if age >= band[0])
 
 
 def _check_patient(patient, order):
-    """Age, sex and the patient's 0 / 1 values; raises ValueError if any is missing.
+    """The patient's cell and 0 / 1 values; raises ValueError for a missing or bad input.
 
     Fail closed: nothing is written for a patient with a missing input.
+    Returns (cell, values) with cell = {"age_band": [low, high], "sex": 0 or 1}.
     """
-    age, sex = patient.get("age"), patient.get("sex")
-    if features._cell(age, sex) is None:
-        raise ValueError("the patient's age and sex are needed")
+    band = age_band(patient.get("age"))
+    sex = patient.get("sex")
+    if not _real(sex) or sex not in (0, 1):
+        raise ValueError(f"sex must be 0 (male) or 1 (female), got {sex!r}")
     values = {}
     for name in order:
         value = patient.get(name)
-        if features._missing(value) or float(value) not in (0.0, 1.0):
+        if not _real(value) or value not in (0, 1):
             raise ValueError(f"{name} must be 0 or 1, got {value!r}")
         values[name] = int(value)
-    return {"age": float(age), "sex": int(sex)}, values
+    return {"age_band": list(band), "sex": int(sex)}, values
+
+
+def cell_facts(cell):
+    """Age and sex facts for the models: the lowest age of the band stands for the cell.
+
+    The bound reads only the cell and old = age >= 60, a band boundary, so
+    any age in the band gives the same numbers.
+    """
+    return {"age": cell["age_band"][0], "sex": cell["sex"]}
 
 
 def twin_models(bank, order):
@@ -72,31 +101,31 @@ def share(bank, patient, path, recipients=config.RECIPIENTS,
     """Run the filter for each recipient and log every decision to a new log at path.
 
     patient: dict with age, sex and a 0 / 1 value for every indicator in order.
-    Returns {"head": hash of the last record, "recipients": [summary, ...]}.
-    Keep the head: verify(path, head) then also notices records removed from
-    the end or a rewritten log. Raises ValueError for a missing input or a
-    log that already has records.
+    order must hold every indicator once. Returns {"head": hash of the last
+    record, "recipients": [summary, ...]}. Keep the head: verify(path, head)
+    then also notices records removed from the end or a rewritten log.
+    Raises ValueError for a missing input or a log that already has records.
+    All decisions are computed before anything is written, so a failure
+    leaves no partial log.
     """
     order, recipients = tuple(order), tuple(recipients)
-    limit_bits = float(limit_bits)
-    if not math.isfinite(limit_bits) or limit_bits < 0:
+    if not _real(limit_bits) or limit_bits < 0:
         raise ValueError(f"limit must be a finite number >= 0, got {limit_bits!r}")
-    if len(set(order)) != len(order) or not set(order) <= set(config.INDICATORS):
-        raise ValueError(f"bad filter order {order!r}")
-    if not all(isinstance(r, str) for r in recipients) or len(set(recipients)) != len(recipients):
-        raise ValueError("recipients must be unique names")
-    facts, values = _check_patient(patient, order)
-    setup = {
+    limit_bits = float(limit_bits)
+    if sorted(order) != sorted(config.INDICATORS):
+        raise ValueError(f"the filter order must hold each of {config.INDICATORS} once, "
+                         f"got {order!r}")
+    if (not recipients or not all(isinstance(r, str) for r in recipients)
+            or len(set(recipients)) != len(recipients)):
+        raise ValueError("recipients must be one or more unique names")
+    cell, values = _check_patient(patient, order)
+    facts = cell_facts(cell)
+    records = [("setup", {
         "schema": SCHEMA, "version": VERSION,
-        "patient": facts, "limit_bits": limit_bits,
+        "patient": cell, "limit_bits": limit_bits,
         "order": list(order), "recipients": list(recipients),
         "twin_models": twin_models(bank, order),
-    }
-
-    log = ledger.Ledger(path, clock=clock)
-    if log.head() != ledger.GENESIS:
-        raise ValueError(f"{path} already has records; a new patient needs a new log")
-    log.append("setup", setup)
+    })]
     summaries = []
     for recipient in recipients:
         released = {}
@@ -105,14 +134,20 @@ def share(bank, patient, path, recipients=config.RECIPIENTS,
             bound = leakage.bound(bank, facts, list(released) + [name])
             if decision.released:
                 released[name] = values[name]
-                log.append("release", {
+                records.append(("release", {
                     "recipient": recipient, "indicator": name, "value": values[name],
-                    "bound": bound, "cost": decision.cost, "spent": decision.spent_after})
+                    "bound": bound, "cost": decision.cost, "spent": decision.spent_after}))
             else:
-                log.append("denied", {
+                records.append(("denied", {
                     "recipient": recipient, "indicator": name,
-                    "bound_if_released": bound, "spent": decision.spent_after})
+                    "bound_if_released": bound, "spent": decision.spent_after}))
         summaries.append(summary(bank, facts, recipient, released, limit_bits))
+
+    log = ledger.Ledger(path, clock=clock)
+    if log.head() != ledger.GENESIS:
+        raise ValueError(f"{path} already has records; a new patient needs a new log")
+    for kind, data in records:
+        log.append(kind, data)
     return {"head": log.head(), "recipients": summaries}
 
 

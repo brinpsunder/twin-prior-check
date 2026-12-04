@@ -165,9 +165,12 @@ class VerifyTest(unittest.TestCase):
 
     def test_bad_setup(self):
         changes = [
-            (lambda d: d["patient"].update(income_group="low"), "age and sex, and nothing else"),
-            (lambda d: d["patient"].update(age=None), "bad age or sex"),
-            (lambda d: d["patient"].update(sex=True), "bad age or sex"),
+            (lambda d: d["patient"].update(income_group="low"),
+             "age band and sex, and nothing else"),
+            (lambda d: d["patient"].update(age=35), "age band and sex, and nothing else"),
+            (lambda d: d["patient"].update(age_band=[20, 40]), "bad age band or sex"),
+            (lambda d: d["patient"].update(age_band=None), "bad age band or sex"),
+            (lambda d: d["patient"].update(sex=True), "bad age band or sex"),
             (lambda d: d.update(limit_bits="1"), "bad limit"),
             (lambda d: d.update(order=["high_bp", "high_bp"]), "bad filter order"),
             (lambda d: d.update(recipients=[1]), "bad recipients"),

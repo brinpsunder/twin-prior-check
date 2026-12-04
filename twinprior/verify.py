@@ -10,8 +10,10 @@ record that cannot be checked is a problem, and an empty log is never OK.
 import math
 from dataclasses import dataclass, field
 
-from twinprior import budget, config, features, leakage, ledger, models, twin
+from twinprior import budget, config, features, leakage, ledger, models
 
+SCHEMA = "twinprior-log"  # written in the setup record by twin.share
+VERSION = 1
 TOLERANCE = 1e-9  # bits; logged and recomputed numbers may differ by at most this
 
 RELEASE_FIELDS = ("recipient", "indicator", "value", "bound", "cost", "spent")
@@ -36,20 +38,21 @@ def _number(value):
 
 
 def setup_bank(setup):
-    """Facts (age, sex), the twin ModelBank, limit, order and recipients from a setup record.
+    """Cell, the twin ModelBank, limit, order and recipients from a setup record.
 
     Raises ValueError with a readable message if the setup cannot be used.
     """
     if not isinstance(setup, dict):
         raise ValueError("setup data is not an object")
-    if setup.get("schema") != twin.SCHEMA or setup.get("version") != twin.VERSION:
+    if setup.get("schema") != SCHEMA or setup.get("version") != VERSION:
         raise ValueError(f"unknown schema {setup.get('schema')!r} version {setup.get('version')!r}")
     patient = setup.get("patient")
-    if not isinstance(patient, dict) or set(patient) != {"age", "sex"}:
-        raise ValueError("setup must give the patient's age and sex, and nothing else")
-    if not (_number(patient["age"]) and type(patient["sex"]) is int and patient["sex"] in (0, 1)
-            and features._cell(patient["age"], patient["sex"]) is not None):
-        raise ValueError(f"bad age or sex {patient!r}")
+    if not isinstance(patient, dict) or set(patient) != {"age_band", "sex"}:
+        raise ValueError("setup must give the patient's age band and sex, and nothing else")
+    if (patient["age_band"] not in [list(band) for band in config.AGE_BANDS]
+            or type(patient["sex"]) is not int or patient["sex"] not in (0, 1)):
+        raise ValueError(f"bad age band or sex {patient!r}")
+    facts = {"age": patient["age_band"][0], "sex": patient["sex"]}  # stands for the cell
     limit = setup.get("limit_bits")
     if not _number(limit) or limit < 0:
         raise ValueError(f"bad limit {limit!r}")
@@ -78,7 +81,7 @@ def setup_bank(setup):
     for released in models.subsets(order):
         if models.ModelBank.key(leakage.TWIN, released) not in bank.models:
             raise ValueError(f"setup lacks the twin model for {list(released)}")
-    return patient, bank, float(limit), tuple(order), tuple(recipients)
+    return facts, bank, float(limit), tuple(order), tuple(recipients)
 
 
 def _fmt(value):

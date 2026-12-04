@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from tests.fake_data import hand_bank
-from twinprior import config, leakage, ledger, models, twin
+from twinprior import config, leakage, ledger, models, twin, verify
 
 INDICATORS = config.INDICATORS
 YOUNG = {"age": 35, "sex": 1, "bmi_over_30": 1, "high_bp": 0, "high_chol": 1}
@@ -37,8 +37,8 @@ class ShareTest(unittest.TestCase):
         setup = records[0]
         self.assertEqual(setup["kind"], "setup")
         data = setup["data"]
-        self.assertEqual((data["schema"], data["version"]), (twin.SCHEMA, twin.VERSION))
-        self.assertEqual(data["patient"], {"age": 35.0, "sex": 1})  # nothing else
+        self.assertEqual((data["schema"], data["version"]), (verify.SCHEMA, verify.VERSION))
+        self.assertEqual(data["patient"], {"age_band": [20, 39], "sex": 1})  # not the exact age
         self.assertEqual(data["limit_bits"], config.DEFAULT_LIMIT_BITS)
         self.assertEqual(data["order"], list(INDICATORS))
         self.assertEqual(data["recipients"], list(config.RECIPIENTS))
@@ -100,17 +100,41 @@ class ShareTest(unittest.TestCase):
         bad = [{**YOUNG, "age": float("nan")}, {**YOUNG, "sex": None},
                {k: v for k, v in YOUNG.items() if k != "age"}, {**YOUNG, "sex": 2},
                {**YOUNG, "high_bp": float("nan")}, {**YOUNG, "high_chol": None},
-               {**YOUNG, "bmi_over_30": 0.5}, {**YOUNG, "age": 15}]
+               {**YOUNG, "bmi_over_30": 0.5}, {**YOUNG, "age": 15}, {**YOUNG, "age": 85},
+               {**YOUNG, "age": 80.5}, {**YOUNG, "age": "35"}, {**YOUNG, "age": True},
+               {**YOUNG, "sex": True}, {**YOUNG, "sex": "1"}, {**YOUNG, "high_bp": "1"},
+               {**YOUNG, "high_bp": True}, {**YOUNG, "high_bp": 10 ** 400}]
         for patient in bad:
             with self.assertRaises(ValueError, msg=patient):
                 self.share(patient)
             self.assertFalse(self.path.exists())
         for kwargs in ({"limit_bits": float("nan")}, {"limit_bits": -1},
+                       {"limit_bits": "1"}, {"limit_bits": True},
                        {"order": ("bmi_over_30", "bmi_over_30")}, {"order": ("weight",)},
-                       {"recipients": ("insurer", "insurer")}):
+                       {"order": ("bmi_over_30",)}, {"order": INDICATORS + ("high_bp",)},
+                       {"recipients": ("insurer", "insurer")}, {"recipients": ()}):
             with self.assertRaises(ValueError, msg=kwargs):
                 self.share(**kwargs)
             self.assertFalse(self.path.exists())
+
+    def test_ages_in_one_band_give_the_same_log(self):
+        heads = set()
+        for k, age in enumerate((60, 64.5, 69)):
+            path = Path(self.tmp.name) / f"{k}.jsonl"
+            heads.add(twin.share(BANK, {**OLD, "age": age}, path,
+                                 clock=ledger.fixed_clock())["head"])
+        self.assertEqual(len(heads), 1)
+        self.assertEqual(twin.age_band(80), (70, 80))
+        self.assertEqual(twin.age_band(20), (20, 39))
+
+    def test_failure_while_deciding_writes_nothing(self):
+        broken = models.ModelBank(dict(BANK.models))
+        key = models.ModelBank.key(leakage.TWIN, ("bmi_over_30", "high_chol"))
+        model = broken.models[key]
+        broken.models[key] = models.LogitModel(model.columns, [float("nan")] * len(model.params))
+        with self.assertRaises(ValueError):
+            twin.share(broken, YOUNG, self.path, clock=ledger.fixed_clock())
+        self.assertFalse(self.path.exists())
 
     def test_refuses_existing_log(self):
         self.share()
