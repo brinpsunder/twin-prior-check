@@ -40,6 +40,17 @@ class CliTest(unittest.TestCase):
             self.assertEqual(main(["synth", "--x"]), 2)
         run.assert_not_called()
 
+    def test_demo_dispatches(self):
+        with mock.patch("twinprior.demo.main", return_value=0) as run:
+            self.assertEqual(main(["demo"]), 0)
+        run.assert_called_once_with()
+
+    def test_demo_rejects_extra_arguments(self):
+        with mock.patch("twinprior.demo.main") as run, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(["demo", "--x"]), 2)
+        run.assert_not_called()
+
     def test_unknown_command_exits(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             main(["nonsense"])

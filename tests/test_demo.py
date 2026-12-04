@@ -1,0 +1,78 @@
+import contextlib
+import io
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from twinprior import correct, demo, synth, verify
+
+# A smaller slice of the committed synthetic population keeps the test fast;
+# it still holds the patient demo.pick_patient chooses.
+POPULATION = synth.load_population().head(4000)
+
+
+def run(out_dir):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = demo.main(out_dir=out_dir, population=POPULATION)
+    return code, out.getvalue()
+
+
+class DemoTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out_dir = Path(cls.tmp.name)
+        cls.person_id, _ = demo.pick_patient(POPULATION)
+        cls.log = cls.out_dir / f"{cls.person_id}.jsonl"
+        cls.code, cls.out = run(cls.out_dir)
+        cls.files = {path.name: path.read_bytes() for path in cls.out_dir.iterdir()}
+        cls.code_again, cls.out_again = run(cls.out_dir)  # over the files of the first run
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_runs_end_to_end(self):
+        self.assertEqual(self.code, 0)
+        self.assertIn("fictional", self.out)
+        self.assertIn("OK: 10 records, chain intact, all bounds recomputed", self.out)
+        self.assertEqual(self.out.count("FAILED:"), 2)
+        self.assertIn("the kept head is not in the log", self.out)
+        self.assertRegex(self.out, r"logged bound [0-9.]+ bits, recomputed")
+        self.assertIn("insurer: under the model", self.out)
+        self.assertIn("python -m twinprior correct", self.out)
+
+    def test_same_output_every_run(self):
+        self.assertEqual(self.code_again, 0)
+        self.assertEqual(self.out_again, self.out)
+        self.assertEqual(sorted(self.files), sorted(
+            f"{self.person_id}{end}" for end in (".jsonl", "-edited.jsonl", "-rehashed.jsonl")
+        ) + ["models.json"])
+        for name, content in self.files.items():
+            self.assertEqual((self.out_dir / name).read_bytes(), content, name)
+
+    def test_files_work_with_verify_and_correct(self):
+        head = re.search(r"Head hash, which the patient keeps: ([0-9a-f]{64})", self.out)[1]
+        self.assertTrue(verify.verify(self.log, head, 1.0).ok)
+        self.assertFalse(verify.verify(self.out_dir / f"{self.person_id}-edited.jsonl").ok)
+        self.assertFalse(verify.verify(self.out_dir / f"{self.person_id}-rehashed.jsonl",
+                                       head).ok)
+        bank = correct.load_bank(self.out_dir / "models.json")
+        self.assertEqual(len(bank.models), 16)
+        rows = correct.correct(self.log, bank, "low", 1, ["insurer"], head, 1.0)
+        self.assertEqual([row["recipient"] for row in rows], ["insurer"])
+
+    def test_patient_rule_ignores_diabetes(self):
+        person_id, patient = demo.pick_patient(POPULATION)
+        flipped = POPULATION.assign(diabetes=1 - POPULATION["diabetes"])
+        self.assertEqual(demo.pick_patient(flipped), (person_id, patient))
+        self.assertNotIn("diabetes", patient)
+        self.assertTrue(demo.AGE_LOW <= patient["age"] <= demo.AGE_HIGH)
+        with self.assertRaises(ValueError):
+            demo.pick_patient(POPULATION[POPULATION["bp_pills"] == 0])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -55,7 +55,15 @@ def _synth(rest):
     return synth.main()
 
 
-HANDLERS = {"verify": run_verify, "correct": run_correct, "synth": _synth}
+def _demo(rest):
+    if rest:
+        print(f"demo takes no arguments, got: {' '.join(rest)}")
+        return 2
+    from twinprior import demo
+    return demo.main()
+
+
+HANDLERS = {"demo": _demo, "verify": run_verify, "correct": run_correct, "synth": _synth}
 
 
 def main(argv=None):
