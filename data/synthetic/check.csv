@@ -1,0 +1,12 @@
+statistic,nhanes,ci_low,ci_high,synthetic,inside
+prevalence_diabetes,0.13571,0.118521,0.154954,0.1371,True
+prevalence_bp_pills,0.247964,0.228509,0.2685,0.25115,True
+prevalence_low_income,0.18675,0.153545,0.225224,0.18205,True
+prevalence_bmi_over_30,0.407978,0.371232,0.445783,0.4041,True
+prevalence_high_bp,0.158135,0.137926,0.180685,0.1609,True
+prevalence_high_chol,0.116313,0.101206,0.133339,0.11625,True
+or_diabetes_low_income,2.32521,1.52083,3.55502,2.26881,True
+or_diabetes_bp_pills,3.33826,2.73478,4.0749,3.44804,True
+or_diabetes_bmi_over_30,3.48203,2.82864,4.28634,3.61492,True
+or_diabetes_high_bp,1.22587,0.880257,1.70717,1.38735,True
+or_diabetes_high_chol,0.753706,0.54669,1.03911,0.776015,True
