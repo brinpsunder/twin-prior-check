@@ -212,12 +212,21 @@ def decide(lower, upper, threshold):
 
 
 def gap_source(parts, weight):
-    """Where the gap comes from, as point estimates (no CI): Q95 of REL - REP and the
-    share of people with delta >= 1 bit but KNOW < 1 bit."""
-    without_know = (parts["delta"] >= 1) & (parts["know"] < 1)
-    return {"rel_minus_rep_q95": survey.weighted_quantile(parts["rel"] - parts["REP"],
-                                                          weight, 0.95),
-            "share_delta_ge_1_know_below_1": float(np.average(without_know, weights=weight))}
+    """Where the gap comes from, as weighted point estimates (no CI).
+
+    Q95 of REL - REP; the share with REL <= REP (the releases stay within the
+    twin's bound); and, among people with delta >= 1 bit, the shares with
+    KNOW < 1 bit or with REL >= REP.
+    """
+    rel_rep = parts["rel"] - parts["REP"]
+    big = parts["delta"] >= 1
+
+    def share(x):
+        return float(np.average(x, weights=weight))
+    return {"rel_minus_rep_q95": survey.weighted_quantile(rel_rep, weight, 0.95),
+            "share_delta_ge_1_know_below_1": share(big & (parts["know"] < 1)),
+            "share_rel_within_rep": share(rel_rep <= 0),
+            "share_delta_ge_1_rel_at_least_rep": share(big & (rel_rep >= 0))}
 
 
 def analyse(frame, limits=LIMITS, sensitivity=True):

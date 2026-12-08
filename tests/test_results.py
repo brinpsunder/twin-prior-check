@@ -208,6 +208,32 @@ class AnalyseTest(unittest.TestCase):
         self.assertIn("ε_AZ > B counts people above a threshold", md)
 
 
+class GapSourceTest(unittest.TestCase):
+    # REL - REP per person: -0.4, -0.3, +0.1, -0.5; the third weighs little
+    PARTS = {"rel": np.array([0.1, 0.2, 0.5, 0.0]), "REP": np.array([0.5, 0.5, 0.4, 0.5]),
+             "delta": np.array([0.0, 1.2, 0.3, 1.5]), "know": np.array([0.2, 1.5, 0.1, 1.6])}
+    WEIGHT = np.array([1.0, 1.0, 0.1, 1.0])
+
+    def test_supported(self):
+        source = results.gap_source(self.PARTS, self.WEIGHT)
+        self.assertAlmostEqual(source["rel_minus_rep_q95"], -0.3)
+        self.assertAlmostEqual(source["share_rel_within_rep"], 3 / 3.1)
+        self.assertEqual(source["share_delta_ge_1_know_below_1"], 0.0)
+        self.assertEqual(source["share_delta_ge_1_rel_at_least_rep"], 0.0)
+        line = report._gap_source_line({"limit": 1.0, **source})
+        self.assertIn("REL ≤ REP for 96.8% of adults", line)
+        self.assertIn("at least 0.30 bits less than the twin's bound", line)
+        self.assertIn("not from the releases", line)
+
+    def test_not_supported(self):
+        parts = {**self.PARTS, "know": np.array([0.2, 0.5, 0.1, 1.6])}
+        source = results.gap_source(parts, self.WEIGHT)
+        self.assertAlmostEqual(source["share_delta_ge_1_know_below_1"], 1 / 3.1)
+        line = report._gap_source_line({"limit": 1.0, **source})
+        self.assertNotIn("not from the releases", line)
+        self.assertIn("32.3% have Δ ≥ 1 bit with KNOW < 1 bit", line)
+
+
 class DecisionTest(unittest.TestCase):
     def test_decide(self):
         self.assertEqual(results.decide(1.0, 1.6, 1.0), "supported")

@@ -133,17 +133,24 @@ def decision_lines(result):
 
 
 def _gap_source_line(source):
-    """Where the gap comes from, in words (point estimates)."""
-    without = source["share_delta_ge_1_know_below_1"]
-    if without == 0:
-        first = "every adult in the sample with Δ ≥ 1 bit also has KNOW ≥ 1 bit"
-    else:
-        first = f"the share with Δ ≥ 1 bit but KNOW < 1 bit is {_pct(without)}"
-    return (f"Where the gap comes from (B = {text.bits(source['limit'])}, point estimates): "
-            f"{first}, and Q95(REL − REP) = {_bits(source['rel_minus_rep_q95'])} bits, so for "
-            "95% of adults the releases add less than the twin's bound. The gap comes from "
-            "what the recipient already knows, against the twin's assumption that it knows "
-            "only age and sex.")
+    """Where the gap comes from, in words (point estimates).
+
+    The conclusion is stated only when the numbers support it: Q95(REL - REP) < 0
+    and nobody with delta >= 1 bit has KNOW < 1 bit or REL >= REP.
+    """
+    q95, without_know = source["rel_minus_rep_q95"], source["share_delta_ge_1_know_below_1"]
+    rel_at_least = source["share_delta_ge_1_rel_at_least_rep"]
+    line = (f"Where the gap comes from (B = {text.bits(source['limit'])}, point estimates): "
+            f"Q95(REL − REP) = {_bits(q95)} bits, and REL ≤ REP for "
+            f"{_pct(source['share_rel_within_rep'])} of adults.")
+    if q95 < 0 and without_know == 0 and rel_at_least == 0:
+        return (f"{line} So for 95% of adults the releases raise the odds by at least "
+                f"{_bits(-q95)} bits less than the twin's bound. For every adult with Δ ≥ 1 "
+                "bit, KNOW ≥ 1 bit and REL < REP, so their gap is smaller than KNOW: the top "
+                "of the gap comes from what the recipient already knows, not from the "
+                "releases.")
+    return (f"{line} Among all adults, {_pct(without_know)} have Δ ≥ 1 bit with KNOW < 1 bit, "
+            f"and {_pct(rel_at_least)} have Δ ≥ 1 bit with REL ≥ REP.")
 
 
 def _cell(label):
