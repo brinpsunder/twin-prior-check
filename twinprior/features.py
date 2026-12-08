@@ -42,6 +42,16 @@ def knowledge_key(knowledge):
     return tuple(fact for fact in KNOWN_FACTS if fact in knowledge)
 
 
+def cell_facts(cell):
+    """Age and sex facts for the models from a cell {"age_band": [low, high], "sex": 0 or 1}.
+
+    The lowest age of the band stands for the cell. The bound reads only the
+    cell and old = age >= 60, a band boundary, so any age in the band gives
+    the same numbers.
+    """
+    return {"age": cell["age_band"][0], "sex": cell["sex"]}
+
+
 def released_key(released):
     """Canonical (sorted) tuple of released indicator names."""
     return tuple(sorted(released))

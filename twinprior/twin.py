@@ -19,7 +19,7 @@ one hash-chained log per patient (ledger.Ledger):
 import math
 import numbers
 
-from twinprior import budget, config, leakage, ledger, models, text
+from twinprior import budget, config, features, leakage, ledger, models, text
 
 
 def _real(value):
@@ -57,15 +57,6 @@ def _check_patient(patient, order):
             raise ValueError(f"{name} must be 0 or 1, got {value!r}")
         values[name] = int(value)
     return {"age_band": list(band), "sex": int(sex)}, values
-
-
-def cell_facts(cell):
-    """Age and sex facts for the models: the lowest age of the band stands for the cell.
-
-    The bound reads only the cell and old = age >= 60, a band boundary, so
-    any age in the band gives the same numbers.
-    """
-    return {"age": cell["age_band"][0], "sex": cell["sex"]}
 
 
 def twin_models(bank, order):
@@ -120,7 +111,7 @@ def share(bank, patient, path, recipients=config.RECIPIENTS,
             or len(set(recipients)) != len(recipients)):
         raise ValueError("recipients must be one or more unique names")
     cell, values = _check_patient(patient, order)
-    facts = cell_facts(cell)
+    facts = features.cell_facts(cell)
     records = [("setup", {
         "schema": ledger.SCHEMA, "version": ledger.VERSION,
         "patient": cell, "limit_bits": limit_bits,

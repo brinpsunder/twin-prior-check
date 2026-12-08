@@ -116,7 +116,6 @@ def setup_bank(setup):
             or tuple(band) not in config.AGE_BANDS
             or type(sex) is not int or sex not in (0, 1)):
         raise ValueError(f"bad age band or sex {patient!r}")
-    facts = {"age": band[0], "sex": sex}  # the lowest age of the band stands for the cell
     limit = setup["limit_bits"]
     if not _number(limit) or limit < 0:
         raise ValueError(f"bad limit {limit!r}")
@@ -131,7 +130,7 @@ def setup_bank(setup):
             or len(set(recipients)) != len(recipients)):
         raise ValueError(f"bad recipients {recipients!r}")
     bank = _twin_bank(setup["twin_models"], order)
-    return facts, bank, float(limit), tuple(order), tuple(recipients)
+    return features.cell_facts(patient), bank, float(limit), tuple(order), tuple(recipients)
 
 
 def _fmt(value):
