@@ -46,15 +46,6 @@ def pick_patient(population):
     return row["person_id"], patient
 
 
-def _shown(path):
-    """path relative to the working directory if it lies below it, else absolute."""
-    path = Path(path).resolve()
-    try:
-        return str(path.relative_to(Path.cwd().resolve()))
-    except ValueError:
-        return str(path)
-
-
 def _write(path, records):
     """Write records as a log file (canonical JSON lines, as ledger.read expects)."""
     body = "".join(ledger.canonical(record) + "\n" for record in records)
@@ -149,7 +140,7 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     head = shared["head"]
     _tell("Bound: the twin's worst-case change in a recipient's odds of diabetes, in bits. "
           "An indicator is shared only if the bound stays within the limit. Log:")
-    _say(f"  {_shown(log)}")
+    _say(f"  {text.shown(log)}")
     _say(twin.format_summary(shared["recipients"], INNER),
          "Head hash (of the last record), kept by the patient:",
          f"  {head}")
@@ -195,9 +186,9 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     check = f"--head $HEAD --limit {limit:g}"
     _say("source .venv/bin/activate",
          f"HEAD={head}",
-         f"{run} verify {shlex.quote(_shown(log))} {check}",
-         f"{run} verify {shlex.quote(_shown(rehashed))} {check}",
-         f"{run} correct {shlex.quote(_shown(log))} {check} \\",
+         f"{run} verify {shlex.quote(text.shown(log))} {check}",
+         f"{run} verify {shlex.quote(text.shown(rehashed))} {check}",
+         f"{run} correct {shlex.quote(text.shown(log))} {check} \\",
          f"    --income {INCOME} --pills {PILLS} --recipient {RECIPIENT} \\",
-         f"    --models {shlex.quote(_shown(models_path))}")
+         f"    --models {shlex.quote(text.shown(models_path))}")
     return 0

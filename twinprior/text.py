@@ -1,5 +1,6 @@
-"""Plain-text helpers for terminal output: line width, wrapping and the bit unit."""
+"""Plain-text helpers for terminal output: line width, wrapping, the bit unit and paths."""
 import textwrap
+from pathlib import Path
 
 WIDTH = 88  # terminal output lines are at most this long
 
@@ -17,3 +18,12 @@ def wrap(text, width=WIDTH, indent="", hang="  "):
 def bits(value):
     """value with its unit: '1 bit', '0.5 bits', '2 bits'."""
     return f"{value:g} bit{'' if value == 1 else 's'}"
+
+
+def shown(path):
+    """path relative to the working directory if it lies below it, else absolute."""
+    path = Path(path).resolve()
+    try:
+        return str(path.relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(path)

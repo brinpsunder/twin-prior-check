@@ -517,15 +517,6 @@ def summary(result):
     return lines
 
 
-def _shown(path):
-    """path relative to the working directory if it lies below it, else absolute."""
-    path = Path(path).resolve()
-    try:
-        return str(path.relative_to(Path.cwd().resolve()))
-    except ValueError:
-        return str(path)
-
-
 def write(result, out_dir, manifest):
     """Write results.json and results.md into out_dir; return their paths."""
     out_dir = Path(out_dir)
@@ -585,7 +576,7 @@ def main(raw_dir=config.RAW_DIR, out_dir=config.RESULTS_DIR, limits=LIMITS):
         print(line)
     for warning in warnings:
         print("\n".join(text.wrap(warning)))
-    folder = _shown(json_path.parent)
+    folder = text.shown(json_path.parent)
     print(f"Written to {folder}/{json_path.name} and {md_path.name} "
           f"in {time.monotonic() - start:.0f} s.")
     return 0
