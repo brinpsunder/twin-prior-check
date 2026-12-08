@@ -139,7 +139,11 @@ class AnalyseTest(unittest.TestCase):
         self.assertEqual(decision["result"], results.decide(q95["ci_low"], q95["ci_high"], 1.0))
         self.assertEqual(decision["also_reported"], ["know_q95", "share_know_ge_1"])
         lines = report.decision_lines(self.result)
-        self.assertEqual(len(lines), 2)
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(lines[2].startswith("Where the gap comes from (B = 1 bit"))
+        source = self.result["gap_source"]
+        self.assertEqual(source["limit"], 1.0)
+        self.assertTrue(0 <= source["share_delta_ge_1_know_below_1"] <= 1)
         self.assertIn(decision["result"], lines[0])
         self.assertTrue(lines[1].startswith("Also reported (§5):"))
         for verdict in ("supported", "refuted", "inconclusive"):

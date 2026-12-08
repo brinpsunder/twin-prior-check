@@ -111,7 +111,22 @@ def decision_lines(result):
         f"1 bit, at least doubling them: more than the whole default limit) = "
         f"{_pct(share['estimate'])}, 95% CI {_pct(share['ci_low'])} to "
         f"{_pct(share['ci_high'])}.",
+        _gap_source_line(result["gap_source"]),
     ]
+
+
+def _gap_source_line(source):
+    """Where the gap comes from, in words (point estimates)."""
+    without = source["share_delta_ge_1_know_below_1"]
+    if without == 0:
+        first = "every adult in the sample with Δ ≥ 1 bit also has KNOW ≥ 1 bit"
+    else:
+        first = f"the share with Δ ≥ 1 bit but KNOW < 1 bit is {_pct(without)}"
+    return (f"Where the gap comes from (B = {text.bits(source['limit'])}, point estimates): "
+            f"{first}, and Q95(REL − REP) = {_bits(source['rel_minus_rep_q95'])} bits, so for "
+            "95% of adults the releases add less than the twin's bound. The gap comes from "
+            "what the recipient already knows, against the twin's assumption that it knows "
+            "only age and sex.")
 
 
 def _cell(label):

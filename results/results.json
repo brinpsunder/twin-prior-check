@@ -510,6 +510,11 @@
    0
   ]
  },
+ "gap_source": {
+  "limit": 1.0,
+  "rel_minus_rep_q95": -0.149584,
+  "share_delta_ge_1_know_below_1": 0.0
+ },
  "decision": {
   "statistic": "delta_q95",
   "limit": 1.0,

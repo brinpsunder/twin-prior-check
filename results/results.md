@@ -10,6 +10,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 
 - Decision (§5, B = 1, Q95 of Δ against 1 bit): inconclusive. Q95(Δ) = 0.84 bits, 95% CI 0.51 to 1.18.
 - Also reported (§5): Q95(KNOW) = 1.45 bits, 95% CI 1.11 to 1.80; share with KNOW ≥ 1 bit (under the model, income and pills alone raise the odds of diabetes by at least 1 bit, at least doubling them: more than the whole default limit) = 12.9%, 95% CI 6.9% to 22.8%.
+- Where the gap comes from (B = 1 bit, point estimates): every adult in the sample with Δ ≥ 1 bit also has KNOW ≥ 1 bit, and Q95(REL − REP) = -0.15 bits, so for 95% of adults the releases add less than the twin's bound. The gap comes from what the recipient already knows, against the twin's assumption that it knows only age and sex.
 
 ## Reading the intervals
 

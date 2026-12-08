@@ -210,6 +210,15 @@ def decide(lower, upper, threshold):
     return "inconclusive"
 
 
+def gap_source(parts, weight):
+    """Where the gap comes from, as point estimates (no CI): Q95 of REL - REP and the
+    share of people with delta >= 1 bit but KNOW < 1 bit."""
+    without_know = (parts["delta"] >= 1) & (parts["know"] < 1)
+    return {"rel_minus_rep_q95": survey.weighted_quantile(parts["rel"] - parts["REP"],
+                                                          weight, 0.95),
+            "share_delta_ge_1_know_below_1": float(np.average(without_know, weights=weight))}
+
+
 def analyse(frame, limits=LIMITS, sensitivity=True):
     """All estimates and CIs for an analysis frame (nhanes.build_frame).
 
@@ -255,6 +264,8 @@ def analyse(frame, limits=LIMITS, sensitivity=True):
         # how many indicators a person withholds: the distinct counts only
         counts = np.unique(withheld.sum(axis=1))
         result["withheld_counts"][f"{limit:g}"] = [int(c) for c in counts]
+        if limit == DECISION_LIMIT:
+            result["gap_source"] = {"limit": limit, **gap_source(parts, weight)}
 
     result["decision"] = decision(result["limits"][f"{DECISION_LIMIT:g}"])
     if sensitivity and "weight_mec" in sample:
