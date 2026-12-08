@@ -36,7 +36,8 @@ PARTS = ("know", "rel", "tot", "rep", "REP", "delta", "delta_abs", "part_b", "sl
 
 # The label of every estimate added after the main run (docs/method.md §5).
 NOT_PRESET = "Not part of the pre-set test (§5), added after the main run."
-# Headline numbers for the WTMEC2YR sensitivity run (§1).
+# Headline numbers of all three sensitivity runs: WTMEC2YR (§1), age interactions
+# and post-stratified weights.
 SENSITIVITY_STATS = ("delta_q50", "delta_q95", "share_delta_ge_1", "know_q95",
                      "share_know_ge_1", "withheld_overall")
 
@@ -147,7 +148,13 @@ def refit_rich(bank, mats, y, weight):
 
 # Definition: docs/method.md §5
 def statistics(parts, withheld, weight, limit):
-    """Weighted statistics of one limit; report.LABELS says what each one is."""
+    """Weighted statistics of one limit.
+
+    Medians (q50) and 95th percentiles (q95) of Δ, |Δ|, KNOW, |KNOW|, part (b),
+    the bound slack rep − REP and the bound gap ε_AZ − ε_A; the shares with
+    Δ ≥ 1, KNOW ≥ 1 and ε_AZ > B; and the shares of release decisions withheld,
+    over all indicators and per indicator.
+    """
     def q(x, level):
         return survey.weighted_quantile(x, weight, level)
 
