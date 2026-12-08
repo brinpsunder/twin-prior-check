@@ -200,12 +200,12 @@ class DecisionTest(unittest.TestCase):
 
     def test_interval_share_on_logit_scale(self):
         p = 0.2
-        up, down = results._expit(results._logit(p) + 0.1), results._expit(results._logit(p) - 0.1)
+        up, down = results._expit(leakage.lo(p) + 0.1), results._expit(leakage.lo(p) - 0.1)
         entry = results.interval(p, [up, down], 15, proportion=True)
         self.assertEqual(entry["scale"], "logit")
         self.assertAlmostEqual(entry["se"], 0.2)
-        self.assertAlmostEqual(results._logit(entry["ci_high"]) - results._logit(p),
-                               results._logit(p) - results._logit(entry["ci_low"]))
+        self.assertAlmostEqual(leakage.lo(entry["ci_high"]) - leakage.lo(p),
+                               leakage.lo(p) - leakage.lo(entry["ci_low"]))
 
     def test_interval_share_at_zero(self):
         entry = results.interval(0.0, [0.0, 0.02], 15, proportion=True)

@@ -32,11 +32,6 @@ def lo(p):
     return math.log(p) - math.log1p(-p)
 
 
-def bits(p_after, p_before):
-    """Signed change in log2 odds from p_before to p_after."""
-    return (lo(p_after) - lo(p_before)) / math.log(2)
-
-
 def max_probability(prior_p, limit_bits):
     """Largest probability reachable from prior_p when odds may grow by 2^limit_bits.
 

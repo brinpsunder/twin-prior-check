@@ -16,9 +16,8 @@ class HelperTest(unittest.TestCase):
         self.assertAlmostEqual(leakage.max_probability(0.1, 1.0), 2 / 11, places=15)
         self.assertAlmostEqual(leakage.max_probability(0.3, 0.0), 0.3, places=15)
 
-    def test_bits(self):
-        self.assertAlmostEqual(leakage.bits(2 / 11, 0.1), 1.0, places=12)
-        self.assertAlmostEqual(leakage.bits(0.1, 2 / 11), -1.0, places=12)
+    def test_lo_and_odds(self):
+        self.assertAlmostEqual((leakage.lo(2 / 11) - leakage.lo(0.1)) / np.log(2), 1.0, places=12)
         self.assertAlmostEqual(leakage.lo(0.5), 0.0)
         self.assertAlmostEqual(leakage.odds(0.25), 1 / 3)
 

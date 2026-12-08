@@ -88,10 +88,6 @@ def is_share(name):
     return name.startswith(("share_", "withheld_"))
 
 
-def _logit(p):
-    return math.log(p) - math.log1p(-p)
-
-
 def _expit(x):
     return 1.0 / (1.0 + math.exp(-x))
 
@@ -229,7 +225,8 @@ def interval(full, replicates, df, proportion):
     """
     values = [full, *replicates]
     if proportion and all(0 < v < 1 for v in values):
-        se, low, high = survey.brr_ci([_logit(v) for v in replicates], _logit(full), RHO, df=df)
+        logits = [leakage.lo(v) for v in replicates]
+        se, low, high = survey.brr_ci(logits, leakage.lo(full), RHO, df=df)
         low, high, scale = _expit(low), _expit(high), "logit"
     else:
         se, low, high = survey.brr_ci(replicates, full, RHO, df=df)
