@@ -77,7 +77,7 @@ The recipient also knows `z` = (income group, blood-pressure pills).
   - When a share is 0 or 1 in the full sample or in any replicate, its CI is computed on the raw scale and clipped to [0, 1].
 - **Weighted quantiles:** SAS definition, as in `statsmodels` `DescrStatsW.quantile`.
 
-## §5 Claim and decision rule (draft)
+## §5 Claim and decision rule
 
 - **Population:** US civilian non-institutionalised adults aged 20 and over, 2021–2023, complete cases (§1).
 - **Default limit:** `B = 1`, with the filter order from §2 and the twin fitted once (§4).
