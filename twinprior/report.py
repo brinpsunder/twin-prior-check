@@ -139,13 +139,14 @@ def _gap_source_line(source):
     """
     q95, without_know = source["rel_minus_rep_q95"], source["share_delta_ge_1_know_below_1"]
     rel_at_least = source["share_delta_ge_1_rel_at_least_rep"]
-    line = (f"Where the gap comes from (B = {text.bits(source['limit'])}, point estimates): "
+    line = (f"Where the gap comes from (point estimates, limit of "
+            f"{text.bits(source['limit'])}): "
             f"Q95(REL − REP) = {_bits(q95)} bits, and REL ≤ REP for "
             f"{_pct(source['share_rel_within_rep'])} of adults.")
     if q95 < 0 and without_know == 0 and rel_at_least == 0:
         return (f"{line} So for 95% of adults the releases raise the odds by at least "
-                f"{_bits(-q95)} bits less than the twin's bound. For every adult with Δ ≥ 1 "
-                "bit, KNOW ≥ 1 bit and REL < REP, so their gap is smaller than KNOW: the top "
+                f"{_bits(-q95)} bits less than the twin's bound. Every adult with Δ ≥ 1 bit "
+                "has KNOW ≥ 1 bit and REL below REP, so their gap is smaller than KNOW: the top "
                 "of the gap comes from what the recipient already knows, not from the "
                 "releases.")
     return (f"{line} Among all adults, {_pct(without_know)} have Δ ≥ 1 bit with KNOW < 1 bit, "
