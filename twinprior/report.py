@@ -124,7 +124,7 @@ def decision_lines(result):
         f"Also reported (§5): Q95(KNOW) = {_bits(know['estimate'])} bits, 95% CI "
         f"{_bits(know['ci_low'])} to {_bits(know['ci_high'])}; share with KNOW ≥ 1 bit "
         f"(under the model, income and pills alone raise the odds of diabetes by at least "
-        f"1 bit, at least doubling them: more than the whole default limit) = "
+        f"1 bit, at least doubling them: at least the whole default limit) = "
         f"{_pct(share['estimate'])}, 95% CI {_pct(share['ci_low'])} to "
         f"{_pct(share['ci_high'])}.",
         f"{results.NOT_PRESET} {_gap_source_line(result['gap_source'])}",

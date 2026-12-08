@@ -36,8 +36,8 @@ python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
 
 Main result at the default limit (1 bit, odds may at most double), US adults 2021–2023, complete cases: 4,607 of the 5,792 adults with a blood sample, so the estimates leave out, among others, the 740 (12.8%) who have no income-to-poverty ratio:
 
-- After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for 5% of adults the odds a recipient who also knows income and pills would compute under the model are at least twice the largest odds the twin reported. These are model-based odds, not a person's true risk.
-- Under the model, income and pills alone raise a recipient's odds of diabetes by at least 1 bit (at least double them), more than the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
+- After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for at least 5% of adults the odds a recipient who also knows income and pills would compute under the model are at least twice the largest odds the twin reported. These are model-based odds, not a person's true risk.
+- Under the model, income and pills alone raise a recipient's odds of diabetes by at least 1 bit (at least double them), at least the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
 
 The median gap at the default limit is −0.92 bits (a factor of 0.53): for the typical adult the twin's bound is larger than the shift the better-informed recipient would compute, so the claim is about the top 5%. The gap comes mostly from what the recipient already knows: the 95th percentile of what income and pills alone reveal (KNOW) is 1.45 bits, against 0.34 bits for part (b) (what the releases add beyond the twin's own value). Every adult in the sample with a gap of at least 1 bit has KNOW ≥ 1 bit and REL (what the releases add for a recipient who knows income and pills) below REP (the twin's reported bound), so for them the gap is smaller than what income and pills alone reveal. For about 98% of adults (point estimate) the releases raise the better-informed recipient's odds by less than the twin's bound; Q95(REL − REP) is −0.15 bits. At the top of the distribution the gap is a mismatch with the twin's assumption about what the recipient knows, not leakage from the releases. One NHANES cycle gives only 16 replicates and 15 degrees of freedom, so pooling more cycles is the obvious next step; it may narrow the interval enough to settle the inconclusive result.
 
@@ -50,6 +50,7 @@ If a downloaded NHANES file differs from the one recorded in `results/results.js
 - There is one budget per recipient, for one pass of the filter over the three indicators; nothing carries over between sessions.
 - A recipient's extra knowledge is limited to income group and blood-pressure pills.
 - The estimates use complete cases from one NHANES cycle (2021–2023).
+- CIs are conditional on the deployed twin's fit.
 - The decision rule was fixed on 4 December 2026, after an exploratory run and before the main run, but it was not preregistered publicly.
 
 ## Data
