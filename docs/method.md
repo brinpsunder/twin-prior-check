@@ -7,7 +7,7 @@ Status: this version was used for results/results.md on 8 December 2026. An expl
 
 NHANES 2021–2023 (files DEMO_L, DIQ_L, GHB_L, BPQ_L, BMX_L, BPXO_L, TCHOL_L), public data from the National Center for Health Statistics.
 
-- **Sample:** adults with `RIDAGEYR >= 20`, `RIDSTATR == 2` (interviewed and examined) and phlebotomy weight `WTPH2YR > 0`.
+- **Sample:** adults with `RIDAGEYR >= 20`, `RIDSTATR == 2` (interviewed and examined) and phlebotomy weight `WTPH2YR > 0`. Pregnant women are not excluded.
 - **Weight:** `WTPH2YR`, because the outcome and one indicator come from blood tests. `WTMEC2YR` is used only as a sensitivity check.
   - When reading XPT files with pandas, zero is read as about `5.4e-79`. Weights below 1 are therefore set to 0 before any `> 0` test.
 - **Design:** strata `SDMVSTRA` (15 strata) and PSUs `SDMVPSU` (2 per stratum).
@@ -15,6 +15,7 @@ NHANES 2021–2023 (files DEMO_L, DIQ_L, GHB_L, BPQ_L, BMX_L, BPXO_L, TCHOL_L), 
   - 1 if `DIQ010 == 1` (told by a doctor) or HbA1c `LBXGH >= 6.5`;
   - 0 if `DIQ010` is 2 or 3 (no or borderline) and `LBXGH < 6.5`;
   - missing otherwise.
+  - So diabetes is diagnosed or defined by HbA1c; fasting glucose is not used.
 - **Income:** poverty income ratio `INDFMPIR`, grouped as low (< 1.3), middle (1.3 to < 3.5) and high (≥ 3.5, reference).
 - **Blood-pressure pills:**
   - 1 if `BPQ020 == 1` and `BPQ150 == 1`;

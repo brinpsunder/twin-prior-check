@@ -139,7 +139,7 @@ def build_frame(raw):
     """Join the NHANES files and return one row per adult with a blood sample.
 
     Sample: age >= 20, interviewed and examined (RIDSTATR == 2) and a
-    positive phlebotomy weight (WTPH2YR > 0).
+    positive phlebotomy weight (WTPH2YR > 0). Pregnant women are not excluded.
 
     Columns (all numeric except income_group):
       age          years, RIDAGEYR (top-coded at 80 by NCHS)
