@@ -28,12 +28,12 @@ class CliTest(unittest.TestCase):
         self.assertEqual(set(HANDLERS), set(COMMANDS))
 
     def test_results_dispatches(self):
-        with mock.patch("twinprior.results.main", return_value=0) as run:
+        with mock.patch("twinprior.report.main", return_value=0) as run:
             self.assertEqual(main(["results"]), 0)
         run.assert_called_once_with()
 
     def test_results_rejects_extra_arguments(self):
-        with mock.patch("twinprior.results.main") as run, \
+        with mock.patch("twinprior.report.main") as run, \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(main(["results", "--x"]), 2)
         run.assert_not_called()

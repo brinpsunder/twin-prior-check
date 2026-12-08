@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from tests.fake_data import fake_frame
-from twinprior import config, leakage, models, results, survey, text
+from twinprior import config, leakage, models, report, results, survey, text
 
 MANIFEST = pd.DataFrame([{"name": name, "bytes": 1, "sha256": "0" * 64}
                          for name in config.NHANES_FILES])
@@ -93,7 +93,7 @@ class AnalyseTest(unittest.TestCase):
     def test_all_limits_and_statistics(self):
         self.assertEqual(list(self.result["limits"]), ["0.5", "1", "2"])
         for stats in self.result["limits"].values():
-            self.assertEqual(list(stats), list(results.LABELS))
+            self.assertEqual(list(stats), list(report.LABELS))
         self.assertEqual(self.result["design"]["df"], 15)
         self.assertEqual(self.result["design"]["replicates"], 16)
 
@@ -117,12 +117,12 @@ class AnalyseTest(unittest.TestCase):
         counts = self.result["withheld_counts"]
         self.assertEqual(list(counts), ["0.5", "1", "2"])
         self.assertEqual(counts["2"], [0])
-        notes = results.reading_notes(self.result)
+        notes = report.reading_notes(self.result)
         self.assertIn("0 at B = 2 bits", notes[0])
 
     def test_know_does_not_depend_on_limit(self):
         limits = self.result["limits"]
-        for name in results.KNOW_STATS:
+        for name in report.KNOW_STATS:
             self.assertEqual(limits["0.5"][name], limits["2"][name])
 
     def test_split_quantities(self):
@@ -138,7 +138,7 @@ class AnalyseTest(unittest.TestCase):
         q95 = self.result["limits"]["1"]["delta_q95"]
         self.assertEqual(decision["result"], results.decide(q95["ci_low"], q95["ci_high"], 1.0))
         self.assertEqual(decision["also_reported"], ["know_q95", "share_know_ge_1"])
-        lines = results.decision_lines(self.result)
+        lines = report.decision_lines(self.result)
         self.assertEqual(len(lines), 2)
         self.assertIn(decision["result"], lines[0])
         self.assertTrue(lines[1].startswith("Also reported (§5):"))
@@ -147,14 +147,14 @@ class AnalyseTest(unittest.TestCase):
         self.assertIn("sensitivity_wtmec2yr", self.result)
 
     def test_summary_fits_the_terminal(self):
-        lines = results.summary(self.result)
+        lines = report.summary(self.result)
         self.assertLessEqual(len(lines), 40)
         for line in lines:
             self.assertLessEqual(len(line), text.WIDTH, line)
 
     def test_written_files_hold_aggregates_only(self):
         with tempfile.TemporaryDirectory() as folder:
-            json_path, md_path = results.write(self.result, folder, MANIFEST)
+            json_path, md_path = report.write(self.result, folder, MANIFEST)
             self.assertEqual(sorted(p.name for p in Path(folder).iterdir()),
                              ["results.json", "results.md"])
             raw = json_path.read_text(encoding="utf-8")
@@ -175,7 +175,7 @@ class AnalyseTest(unittest.TestCase):
         # results.md shows the KNOW statistics once (B = 1) and the others per limit
         raw_stats = [(limit, name) for limit, stats in self.result["limits"].items()
                      for name, entry in stats.items() if entry["scale"] == "raw"
-                     and (name not in results.KNOW_STATS or limit == "1")]
+                     and (name not in report.KNOW_STATS or limit == "1")]
         self.assertGreater(len(raw_stats), 0)  # B = 2 withholds nothing
         self.assertEqual(len(raw_rows), len(raw_stats))
         self.assertIn("ε_AZ > B counts people above a threshold", md)
@@ -217,22 +217,22 @@ class DecisionTest(unittest.TestCase):
 class ManifestTest(unittest.TestCase):
     def test_no_earlier_results(self):
         with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(results.manifest_warnings(Path(folder) / "results.json",
+            self.assertEqual(report.manifest_warnings(Path(folder) / "results.json",
                                                        MANIFEST), [])
 
     def test_same_and_changed_files(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "results.json"
             path.write_text(json.dumps({"nhanes_files": MANIFEST.to_dict("records")}))
-            self.assertEqual(results.manifest_warnings(path, MANIFEST), [])
+            self.assertEqual(report.manifest_warnings(path, MANIFEST), [])
             changed = MANIFEST.copy()
             changed.loc[changed["name"] == "GHB_L", "sha256"] = "1" * 64
-            warnings = results.manifest_warnings(path, changed)
+            warnings = report.manifest_warnings(path, changed)
             self.assertEqual(len(warnings), 1)
             self.assertIn("GHB_L", warnings[0])
             self.assertNotIn("DEMO_L", warnings[0])
             path.write_text("not json")
-            self.assertIn("cannot read", results.manifest_warnings(path, MANIFEST)[0])
+            self.assertIn("cannot read", report.manifest_warnings(path, MANIFEST)[0])
 
 
 class MainTest(unittest.TestCase):
@@ -242,7 +242,7 @@ class MainTest(unittest.TestCase):
                 mock.patch("twinprior.nhanes.build_frame", return_value=_frame()), \
                 mock.patch("twinprior.nhanes.file_manifest", return_value=manifest), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(results.main(out_dir=folder, limits=(1.0,)), 0)
+            self.assertEqual(report.main(out_dir=folder, limits=(1.0,)), 0)
         return out.getvalue()
 
     def test_main_warns_on_changed_files(self):
@@ -261,7 +261,7 @@ class MainTest(unittest.TestCase):
                 mock.patch("twinprior.nhanes.build_frame", return_value=_frame()), \
                 mock.patch("twinprior.nhanes.file_manifest", return_value=MANIFEST), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
-            self.assertEqual(results.main(out_dir=folder, limits=(1.0,)), 0)
+            self.assertEqual(report.main(out_dir=folder, limits=(1.0,)), 0)
             self.assertTrue((Path(folder) / "results.json").exists())
             self.assertTrue((Path(folder) / "results.md").exists())
             md_path = Path(folder).resolve() / "results.md"

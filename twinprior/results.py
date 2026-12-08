@@ -1,40 +1,27 @@
-"""Main estimates on NHANES 2021-2023: python -m twinprior results.
+"""Main estimates on NHANES 2021-2023, as aggregate numbers.
 
 Definition: docs/method.md §1, §3, §4, §5
 
-Steps: download NHANES if needed, build the common complete-case sample
-(§1), fit the model bank once on the full weights, run the twin's filter
-and the split of §3 for every person at each limit, and summarise them with
-weighted shares and quantiles. 95% CIs come from Fay BRR (§4): in each
-replicate only the rich models are refitted; the twin's decisions (S, REP,
-rep and P(D | a)) stay as fitted on the full weights.
-
-Only aggregate numbers are written: no per-person value and no SEQN.
+Steps: build the common complete-case sample (§1), fit the model bank once
+on the full weights, run the twin's filter and the split of §3 for every
+person at each limit, and summarise them with weighted shares and
+quantiles. 95% CIs come from Fay BRR (§4): in each replicate only the rich
+models are refitted; the twin's decisions (S, REP, rep and P(D | a)) stay
+as fitted on the full weights. report.py writes and prints the results.
 """
 import itertools
-import json
 import math
-import platform
-import time
-from pathlib import Path
 
 import numpy as np
-import pandas as pd
-import scipy
 import scipy.stats
-import statsmodels
 
-from twinprior import budget, config, features, leakage, models, nhanes, survey, text
+from twinprior import budget, config, features, leakage, models, survey
 
 TWIN, RICH = leakage.TWIN, leakage.RICH
 SUBSETS = models.subsets(config.INDICATORS)
 LIMITS = (0.5, 1.0, 2.0)          # §2: strict, default, loose
 RHO = 0.5                         # §4: Fay's rho
 LN2 = math.log(2)
-
-# §1: expected size of the common sample on the real data.
-EXPECTED_N = 4607
-EXPECTED_CASES = 755
 
 # §5: the decision is on Q95(Δ) at B = 1 against 1 bit.
 DECISION_LIMIT = 1.0
@@ -46,49 +33,14 @@ ALSO_REPORTED = ("know_q95", "share_know_ge_1")
 PARTS = ("know", "rel", "tot", "rep", "REP", "delta", "delta_abs", "part_b", "slack",
          "bound_rich")
 
-# Statistic name -> label. Names starting with "share_" or "withheld_" are
-# proportions (CI on the logit scale, §4); the others are in bits.
-LABELS = {
-    "delta_q50": "Gap Δ = TOT − REP, median (bits)",
-    "delta_q95": "Gap Δ, 95th percentile (bits)",
-    "share_delta_ge_1": "Share with Δ ≥ 1 bit",
-    "delta_abs_q50": "Two-sided gap |TOT| − REP, median (bits)",
-    "delta_abs_q95": "Two-sided gap |TOT| − REP, 95th percentile (bits)",
-    "know_q50": "KNOW, median (bits)",
-    "know_q95": "KNOW, 95th percentile (bits)",
-    "know_abs_q50": "|KNOW|, median (bits)",
-    "know_abs_q95": "|KNOW|, 95th percentile (bits)",
-    "share_know_ge_1": "Share with KNOW ≥ 1 bit",
-    "part_b_q50": "Part (b) REL − rep, median (bits)",
-    "part_b_q95": "Part (b) REL − rep, 95th percentile (bits)",
-    "slack_q50": "Bound slack rep − REP, median (bits)",
-    "slack_q95": "Bound slack rep − REP, 95th percentile (bits)",
-    "bound_gap_q50": "Bound gap ε_AZ − ε_A, median (bits)",
-    "bound_gap_q95": "Bound gap ε_AZ − ε_A, 95th percentile (bits)",
-    "share_bound_rich_over_limit": "Share with ε_AZ > B",
-    "withheld_overall": "Release decisions withheld, all indicators",
-    **{f"withheld_{name}": f"Withheld: {name}" for name in config.INDICATORS},
-}
-# These do not depend on the limit: KNOW compares two models with no release.
-KNOW_STATS = ("know_q50", "know_q95", "know_abs_q50", "know_abs_q95", "share_know_ge_1")
 # Headline numbers for the WTMEC2YR sensitivity run (§1).
 SENSITIVITY_STATS = ("delta_q50", "delta_q95", "share_delta_ge_1", "know_q95",
                      "share_know_ge_1", "withheld_overall")
 
 
-# What changed after the exploratory run (docs/method.md status line).
-CHANGES_NOTE = ("The claim and decision rule (§5) have not changed since 4 December 2026; after "
-                "the main run, only the raw-scale interval for shares at 0% or 100% (§4) was "
-                "added.")
-
-# Markdown mark for a share whose CI uses the raw-scale fallback (§4).
-RAW_MARK = "†"
-RAW_NOTE = ("The share is 0% or 100% in the full sample or in a replicate, so it has no "
-            "logit: its CI is on the raw scale, clipped to 0–100% (scale \"raw\" in "
-            "results.json).")
-
-
 def is_share(name):
+    """Names starting with "share_" or "withheld_" are proportions (CI on the logit
+    scale, §4); the others are in bits."""
     return name.startswith(("share_", "withheld_"))
 
 
@@ -192,7 +144,7 @@ def refit_rich(bank, mats, y, weight):
 
 # Definition: docs/method.md §5
 def statistics(parts, withheld, weight, limit):
-    """Weighted statistics of one limit; see LABELS."""
+    """Weighted statistics of one limit; report.LABELS says what each one is."""
     def q(x, level):
         return survey.weighted_quantile(x, weight, level)
 
@@ -329,255 +281,3 @@ def sensitivity_run(sample):
     out["prevalence_diabetes"] = float(np.average(sample["diabetes"], weights=weight))
     out["limit"] = DECISION_LIMIT
     return out
-
-
-def _rounded(value):
-    """Round floats to 6 decimals so the file is stable across runs."""
-    if isinstance(value, float):
-        return round(value, 6)
-    if isinstance(value, dict):
-        return {k: _rounded(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_rounded(v) for v in value]
-    return value
-
-
-def software():
-    return {"python": platform.python_version(), "numpy": np.__version__,
-            "pandas": pd.__version__, "scipy": scipy.__version__,
-            "statsmodels": statsmodels.__version__}
-
-
-# Text output ---------------------------------------------------------------
-
-def _bits(value):
-    return f"{value:.2f}"
-
-
-def _pct(value):
-    return f"{100 * value:.1f}%"
-
-
-def _show(name, entry):
-    """(estimate, CI) as text, in % for shares and bits (with factor) otherwise."""
-    if is_share(name):
-        ci = f"{_pct(entry['ci_low'])} to {_pct(entry['ci_high'])}"
-        return _pct(entry["estimate"]), ci + (f" {RAW_MARK}" if entry["scale"] == "raw" else "")
-    estimate, ci = _bits(entry["estimate"]), f"{_bits(entry['ci_low'])} to {_bits(entry['ci_high'])}"
-    if "factor" in entry:
-        f = entry["factor"]
-        estimate += f" (×{f['estimate']:.2f})"
-        ci += f" (×{f['ci_low']:.2f} to ×{f['ci_high']:.2f})"
-    return estimate, ci
-
-
-def decision_lines(result):
-    """The §5 decision and the statistics also reported next to it, as sentences."""
-    stats = result["limits"][f"{DECISION_LIMIT:g}"]
-    q95, know, share = stats["delta_q95"], stats["know_q95"], stats["share_know_ge_1"]
-    return [
-        f"Decision (§5, B = 1, Q95 of Δ against 1 bit): {result['decision']['result']}. "
-        f"Q95(Δ) = {_bits(q95['estimate'])} bits, 95% CI {_bits(q95['ci_low'])} to "
-        f"{_bits(q95['ci_high'])}.",
-        f"Also reported (§5): Q95(KNOW) = {_bits(know['estimate'])} bits, 95% CI "
-        f"{_bits(know['ci_low'])} to {_bits(know['ci_high'])}; share with KNOW ≥ 1 bit "
-        f"(extra knowledge alone exceeds the whole default limit) = "
-        f"{_pct(share['estimate'])}, 95% CI {_pct(share['ci_low'])} to "
-        f"{_pct(share['ci_high'])}.",
-    ]
-
-
-def _cell(label):
-    """A label for a Markdown table cell (| would end the cell)."""
-    return label.replace("|", "\\|")
-
-
-def _table(stats, names):
-    """A Markdown table, with a footnote if a row uses the raw-scale fallback."""
-    lines = ["| Statistic | Estimate | 95% CI |", "|---|---|---|"]
-    for name in names:
-        estimate, ci = _show(name, stats[name])
-        lines.append(f"| {_cell(LABELS[name])} | {estimate} | {ci} |")
-    if any(stats[name]["scale"] == "raw" for name in names):
-        lines += ["", f"{RAW_MARK} {RAW_NOTE}"]
-    return lines
-
-
-def reading_notes(result):
-    """Plain sentences on CIs of zero width and on jumpy shares."""
-    fixed = [f"{counts[0]} at B = {text.bits(float(limit))}"
-             for limit, counts in result["withheld_counts"].items() if len(counts) == 1]
-    notes = []
-    if fixed:
-        notes.append(
-            "Every person withholds the same number of the 3 indicators at a given limit "
-            f"({', '.join(fixed)}), under the twin fitted once. So the overall withheld "
-            "share is the same in every replicate and its CI has zero width.")
-    notes += [
-        "Quantiles that sit on a value shared by many people, such as those of the bound "
-        "slack, which depends only on the fixed twin, can also be the same in every "
-        "replicate and have a CI of zero width.",
-        "The withheld share of each indicator depends only on the fixed twin decisions, "
-        "which depend only on the age and sex cell. Its CI reflects only how the weighted "
-        "age–sex mix changes across replicates, not uncertainty in the twin fit.",
-        "The share with ε_AZ > B counts people above a threshold. It jumps when a "
-        "refitted rich model moves a whole group (same age–sex cell, income group and "
-        "pills) across B, so its CI is unstable.",
-    ]
-    return notes
-
-
-def markdown(result):
-    """results.md: short, plain English, aggregate numbers only."""
-    sample = result["sample"]
-    prev = sample["prevalence_diabetes"]
-    lines = [
-        "# Results",
-        "",
-        "Produced by `make results` (`python -m twinprior results`); definitions in "
-        "[docs/method.md](../docs/method.md). All numbers are population-level and "
-        "model-based, for US civilian non-institutionalised adults aged 20 and over, "
-        "NHANES 2021–2023, complete cases (§1). They are weighted with WTPH2YR; 95% CIs "
-        "use Fay BRR with 16 replicates and 15 degrees of freedom (§4). Bits are log2 of an "
-        "odds ratio (change in log2 odds); ×F is the factor 2^bits on the odds. The twin is "
-        "fitted once; in each replicate only the rich models are refitted. Shares use the "
-        "logit scale for their CI; rows marked † use the raw scale (see below).",
-        "",
-        f"Common sample: {sample['n']:,} adults, {sample['cases']:,} with diabetes; weighted "
-        f"diabetes prevalence {_pct(prev['estimate'])} (95% CI {_pct(prev['ci_low'])} to "
-        f"{_pct(prev['ci_high'])}).",
-        "",
-        "An exploratory run was made while the definitions in docs/method.md were being set. "
-        + CHANGES_NOTE,
-        "",
-        "## Decision and also reported",
-        "",
-    ]
-    for line in decision_lines(result):
-        lines += [f"- {line}"]
-    lines += ["", "## Reading the intervals", ""]
-    lines += [f"- {note}" for note in reading_notes(result)]
-    lines += [f"- {RAW_MARK} {RAW_NOTE}"]
-    one = result["limits"][f"{DECISION_LIMIT:g}"]
-    lines += ["", "## Extra knowledge alone (same at every limit)", ""]
-    lines += _table(one, KNOW_STATS)
-    for limit, stats in result["limits"].items():
-        names = [name for name in LABELS if name not in KNOW_STATS]
-        lines += ["", f"## Limit B = {text.bits(float(limit))}", ""]
-        lines += _table(stats, names)
-    sens = result.get("sensitivity_wtmec2yr")
-    if sens:
-        lines += ["", "## Sensitivity: exam weight WTMEC2YR (B = 1, point estimates)", "",
-                  "Same people; all models refitted with WTMEC2YR (§1).", "",
-                  "| Statistic | Estimate |", "|---|---|"]
-        for name in SENSITIVITY_STATS:
-            value = _pct(sens[name]) if is_share(name) else _bits(sens[name])
-            lines.append(f"| {_cell(LABELS[name])} | {value} |")
-        lines.append(f"| Weighted diabetes prevalence | {_pct(sens['prevalence_diabetes'])} |")
-    return "\n".join(lines) + "\n"
-
-
-def summary(result):
-    """Compact terminal summary (at most 40 lines of at most text.WIDTH characters)."""
-    sample = result["sample"]
-    prev = sample["prevalence_diabetes"]
-    ok = (sample["n"], sample["cases"]) == (EXPECTED_N, EXPECTED_CASES)
-    lines = [
-        f"Common sample: n = {sample['n']:,}, {sample['cases']:,} with diabetes "
-        f"({'as expected' if ok else f'expected {EXPECTED_N:,} and {EXPECTED_CASES:,}'}).",
-        f"Weighted diabetes prevalence {_pct(prev['estimate'])} "
-        f"(95% CI {_pct(prev['ci_low'])} to {_pct(prev['ci_high'])}).",
-        "",
-        f"{'B':>4}  {'Q50 Δ':>6}  {'Q95 Δ (95% CI)':<20} {'F95':>5}  "
-        f"{'Δ ≥ 1 (95% CI)':<21} {'withheld':>8}",
-    ]
-    for limit, stats in result["limits"].items():
-        q95, share = stats["delta_q95"], stats["share_delta_ge_1"]
-        lines.append(
-            f"{limit:>4}  {_bits(stats['delta_q50']['estimate']):>6}  "
-            f"{_bits(q95['estimate']) + ' (' + _bits(q95['ci_low']) + ' to ' + _bits(q95['ci_high']) + ')':<20} "
-            f"{q95['factor']['estimate']:>5.2f}  "
-            f"{_pct(share['estimate']) + ' (' + _pct(share['ci_low']) + ' to ' + _pct(share['ci_high']) + ')':<21} "
-            f"{_pct(stats['withheld_overall']['estimate']):>8}")
-    one = result["limits"][f"{DECISION_LIMIT:g}"]
-    know, share = one["know_q95"], one["share_know_ge_1"]
-    lines += [
-        "",
-        f"KNOW (any limit): Q95 {_bits(know['estimate'])} bits ({_bits(know['ci_low'])} to "
-        f"{_bits(know['ci_high'])}), share ≥ 1 bit {_pct(share['estimate'])} "
-        f"({_pct(share['ci_low'])} to {_pct(share['ci_high'])}).",
-        "",
-    ]
-    for line in decision_lines(result):
-        lines += text.wrap(line)
-    sens = result.get("sensitivity_wtmec2yr")
-    if sens:
-        lines += [""] + text.wrap(
-            f"Sensitivity, WTMEC2YR at B = 1: Q95(Δ) {_bits(sens['delta_q95'])} bits, "
-            f"share Δ ≥ 1 {_pct(sens['share_delta_ge_1'])}, share KNOW ≥ 1 "
-            f"{_pct(sens['share_know_ge_1'])}, withheld {_pct(sens['withheld_overall'])}.")
-    return lines
-
-
-def write(result, out_dir, manifest):
-    """Write results.json and results.md into out_dir; return their paths."""
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    data = {
-        "population": "US civilian non-institutionalised adults aged 20+, NHANES "
-                      "2021-2023, complete cases (docs/method.md §1)",
-        "weight": "WTPH2YR",
-        "note": "An exploratory run was made while the definitions were being set "
-                "(docs/method.md §5). " + CHANGES_NOTE,
-        "se_note": "se is on the stated scale: logit for scale \"logit\", the "
-                   "proportion for scale \"raw\", bits for scale \"bits\".",
-        **result,
-        "nhanes_files": manifest.to_dict("records"),
-        "software": software(),
-    }
-    json_path, md_path = out_dir / "results.json", out_dir / "results.md"
-    json_path.write_text(json.dumps(_rounded(data), indent=1, ensure_ascii=False) + "\n",
-                         encoding="utf-8")
-    md_path.write_text(markdown(result), encoding="utf-8")
-    return json_path, md_path
-
-
-def manifest_warnings(json_path, manifest):
-    """Warnings for NHANES files that differ from those of an earlier results.json.
-
-    The CDC may revise a file; then the numbers can change. Returns an empty
-    list if there is no earlier results.json or every SHA-256 matches.
-    """
-    json_path = Path(json_path)
-    if not json_path.exists():
-        return []
-    try:
-        earlier = {row["name"]: row["sha256"]
-                   for row in json.loads(json_path.read_text(encoding="utf-8"))["nhanes_files"]}
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        return [f"Warning: cannot read the NHANES file list in {json_path.name} ({error})."]
-    changed = [row["name"] for row in manifest.to_dict("records")
-               if earlier.get(row["name"]) != row["sha256"]]
-    if not changed:
-        return []
-    return [f"Warning: NHANES file(s) {', '.join(changed)} differ (SHA-256) from those "
-            f"used for the earlier {json_path.name}; the CDC may have revised them, so "
-            f"numbers may differ."]
-
-
-def main(raw_dir=config.RAW_DIR, out_dir=config.RESULTS_DIR, limits=LIMITS):
-    """Download NHANES if needed, estimate, write the results and print a summary."""
-    start = time.monotonic()
-    nhanes.download(raw_dir=raw_dir)
-    frame = nhanes.build_frame(nhanes.load_raw(raw_dir))
-    manifest = nhanes.file_manifest(raw_dir)
-    warnings = manifest_warnings(Path(out_dir) / "results.json", manifest)
-    result = analyse(frame, limits)
-    json_path, md_path = write(result, out_dir, manifest)
-    for line in summary(result):
-        print(line)
-    for warning in warnings:
-        print("\n".join(text.wrap(warning)))
-    print(f"Written to {text.shown(json_path)} and {text.shown(md_path)} "
-          f"in {time.monotonic() - start:.0f} s.")
-    return 0

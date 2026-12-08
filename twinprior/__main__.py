@@ -67,8 +67,8 @@ def _results(rest):
     if rest:
         print(f"results takes no arguments, got: {' '.join(rest)}")
         return 2
-    from twinprior import results
-    return results.main()
+    from twinprior import report
+    return report.main()
 
 
 HANDLERS = {"demo": _demo, "verify": run_verify, "correct": run_correct, "results": _results,
