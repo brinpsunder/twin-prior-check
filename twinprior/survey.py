@@ -2,8 +2,8 @@
 
 NHANES is a complex survey: people are sampled in pseudo-PSUs (SDMVPSU)
 inside pseudo-strata (SDMVSTRA) with unequal weights. Point estimates use
-the weights; variances use the design, either by Fay's balanced repeated
-replication (BRR) or by Taylor linearization.
+the weights; variances use the design, by Fay's balanced repeated
+replication (BRR).
 """
 import warnings
 
@@ -25,7 +25,7 @@ def fit_logit(X, y, weight=None):
     weighted maximum likelihood estimates; scaling the weights does not change
     them. The standard errors statsmodels reports would treat the weights as
     counts of people and ignore the design, so only the coefficients are
-    returned. Use fay_brr_weights / brr_ci or design_vcov for uncertainty.
+    returned. Use fay_brr_weights and brr_ci for uncertainty.
 
     Raises RuntimeError if the fit does not converge or statsmodels detects
     perfect separation (coefficients would not be identified).
@@ -50,40 +50,6 @@ def fit_logit(X, y, weight=None):
 def predict(X, params):
     """Probabilities 1 / (1 + exp(-X b))."""
     return 1.0 / (1.0 + np.exp(-np.asarray(X, dtype=float) @ np.asarray(params)))
-
-
-def design_vcov(X, y, params, weight, stratum, psu):
-    """Taylor linearization covariance of logistic coefficients.
-
-    With-replacement approximation, as in standard survey software:
-      bread = X' W V X, with V = p (1 - p)
-      u_hi  = total over PSU i in stratum h of w (y - p) x
-      meat  = sum over strata of n_h / (n_h - 1)
-              * sum over PSUs (u_hi - mean_h u)(u_hi - mean_h u)'
-      cov   = bread^-1 meat bread^-1
-    n_h is the number of PSUs in stratum h (each stratum needs at least 2).
-    """
-    X = np.asarray(X, dtype=float)
-    y = np.asarray(y, dtype=float)
-    weight = np.asarray(weight, dtype=float)
-    stratum = np.asarray(stratum)
-    psu = np.asarray(psu)
-    p = predict(X, params)
-
-    bread = X.T @ (X * (weight * p * (1 - p))[:, None])
-    scores = X * (weight * (y - p))[:, None]
-    meat = np.zeros_like(bread)
-    for h in np.unique(stratum):
-        in_h = stratum == h
-        psus = np.unique(psu[in_h])
-        n_h = len(psus)
-        if n_h < 2:
-            raise ValueError(f"stratum {h} has fewer than 2 PSUs")
-        totals = np.array([scores[in_h & (psu == i)].sum(axis=0) for i in psus])
-        centred = totals - totals.mean(axis=0)
-        meat += n_h / (n_h - 1) * centred.T @ centred
-    bread_inv = np.linalg.inv(bread)
-    return bread_inv @ meat @ bread_inv
 
 
 def design_df(frame, stratum_col="stratum", psu_col="psu"):

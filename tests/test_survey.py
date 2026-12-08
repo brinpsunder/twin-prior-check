@@ -1,12 +1,10 @@
 import unittest
-import warnings
 
 import numpy as np
 import scipy.linalg
 import scipy.stats
 import statsmodels.api as sm
 from statsmodels.stats.weightstats import DescrStatsW
-from statsmodels.tools.sm_exceptions import SpecificationWarning
 
 from tests.fake_data import fake_frame
 from twinprior import survey
@@ -43,49 +41,6 @@ class FitLogitTest(unittest.TestCase):
     def test_weights_scale_free(self):
         X, y, w = simulated()
         np.testing.assert_allclose(survey.fit_logit(X, y, w), survey.fit_logit(X, y, 7 * w))
-
-
-class DesignVcovTest(unittest.TestCase):
-    def test_one_stratum_matches_cluster_robust(self):
-        X, y, w = simulated()
-        psu = np.repeat(np.arange(30), 20)
-        stratum = np.zeros(len(y))
-        params = sm.GLM(y, X, family=sm.families.Binomial(), var_weights=w).fit(tol=1e-12).params
-        mine = survey.design_vcov(X, y, params, w, stratum, psu)
-        # statsmodels CRV1 without its small-sample factor is
-        # H^-1 (sum_g s_g s_g') H^-1; the survey formula adds G / (G - 1) and
-        # centres the PSU totals, whose mean is 0 at the maximum.
-        # statsmodels warns that weights are not fully supported with a
-        # robust cov_type; the sandwich itself uses the weighted scores and
-        # Hessian, which is what is compared here.
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", SpecificationWarning)
-            reference = sm.GLM(y, X, family=sm.families.Binomial(), var_weights=w).fit(
-                tol=1e-12, cov_type="cluster",
-                cov_kwds={"groups": psu, "use_correction": False},
-            )
-        groups = 30
-        np.testing.assert_allclose(mine, reference.cov_params() * groups / (groups - 1), rtol=1e-6)
-
-    def test_two_strata_hand_computed(self):
-        # Constant-only model, all weights 1, eight people:
-        #   stratum A: PSU 1 y = 1, 0   PSU 2 y = 0, 0
-        #   stratum B: PSU 1 y = 1, 1   PSU 2 y = 1, 0
-        # p = 0.5, b = 0, scores y - 0.5; PSU totals A: 0, -1; B: 1, 0.
-        # meat = sum_h 2/1 * sum_i (u_hi - mean_h)^2 = 2 * 0.5 + 2 * 0.5 = 2
-        # bread = 8 * 0.25 = 2, so var = 2 / 2 / 2 = 0.5.
-        # Not centring within strata would give 1.0; ignoring strata, 2/3.
-        X = np.ones((8, 1))
-        y = np.array([1, 0, 0, 0, 1, 1, 1, 0], dtype=float)
-        stratum = np.array([1, 1, 1, 1, 2, 2, 2, 2])
-        psu = np.array([1, 1, 2, 2, 1, 1, 2, 2])
-        vcov = survey.design_vcov(X, y, np.zeros(1), np.ones(8), stratum, psu)
-        self.assertAlmostEqual(float(vcov[0, 0]), 0.5)
-
-    def test_needs_two_psus(self):
-        X, y, w = simulated(n=40)
-        with self.assertRaises(ValueError):
-            survey.design_vcov(X, y, np.zeros(3), w, np.zeros(40), np.ones(40))
 
 
 class BrrTest(unittest.TestCase):
