@@ -151,6 +151,7 @@ def draw(params, n=config.SYNTH_N, seed=config.SYNTH_SEED):
     groups = config.INCOME_GROUPS
     cumulative = np.array([[params["income_given_cell"][cell][group] for group in groups]
                            for cell in cell_names]).cumsum(axis=1)
+    # Inverse-CDF sampling: the group is the first whose cumulative share exceeds a uniform draw.
     index = (rng.random(n)[:, None] >= cumulative[:, :-1]).sum(axis=1)
     frame["income_group"] = pd.Series(np.array(groups, dtype=object)[index], dtype=object)
 
