@@ -2,8 +2,9 @@
 
 Definition: docs/method.md §2
 
-Each recipient (config.RECIPIENTS) gets its own lifetime budget and its own
-run of the release filter (budget.run_filter). Every decision is written to
+Each recipient (config.RECIPIENTS) gets its own budget for one run of the
+release filter (budget.run_filter); nothing carries over to a later session
+or log. Every decision is written to
 one hash-chained log per patient (ledger.Ledger):
 
   setup    (first record) what verify needs to recompute every bound from

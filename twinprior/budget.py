@@ -1,4 +1,4 @@
-"""Lifetime leakage budget and the release filter.
+"""Leakage budget and the release filter.
 
 Definition: docs/method.md §2
 """
@@ -12,12 +12,13 @@ Decision = namedtuple("Decision", "indicator released bound cost spent_after")
 
 
 class Budget:
-    """Lifetime budget of limit_bits for one patient.
+    """Budget of limit_bits for one recipient and one pass of the filter.
 
     Definition: docs/method.md §2
     After releases S_k the amount spent is eps_A(S_k; a), taken as at least
     the amount spent before (a running maximum). Each release is charged the
-    increase. Nothing is ever refunded, so spent never decreases.
+    increase. Nothing is ever refunded, so spent never decreases. Nothing
+    carries over to a later session.
     """
 
     def __init__(self, limit_bits=config.DEFAULT_LIMIT_BITS):

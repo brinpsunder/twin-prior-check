@@ -37,7 +37,7 @@ The twin assumes that a recipient knows only the age and sex cell `a`. Log-odds:
 - **Bound for a set of releases:** `ε_A(S; a) = max over r_S of |log2 [odds(D | a, r_S) / odds(D | a)]|`.
   - The maximum runs over all possible released values, so it does not depend on the patient's own values.
   - A refusal therefore reveals nothing about the patient's health values: the decision depends only on `a` and `S`.
-- **Lifetime budget:** after releases `S_k`, the amount spent is `ε_A(S_k; a)`, taken as at least the amount spent before.
+- **Budget:** one per recipient, for one pass of the filter over the three indicators; nothing carries over to a later session. After releases `S_k`, the amount spent is `ε_A(S_k; a)`, taken as at least the amount spent before.
   - Each release is charged the increase.
   - Nothing is ever refunded.
 - **Filter:** start with `S = ∅` (`ε_A(∅; a) = 0`) and go in fixed order BMI → blood pressure → cholesterol. Indicator `j` is released (`S ← S ∪ {j}`) if `ε_A(S ∪ {j}; a) ≤ B`; otherwise it is withheld and the filter moves on to the next indicator.
