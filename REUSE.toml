@@ -16,3 +16,8 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = "data/synthetic/**"
 SPDX-FileCopyrightText = "2026 twin-prior-check contributors"
 SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = "data/synthetic/README.md"
+SPDX-FileCopyrightText = "2026 twin-prior-check contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
