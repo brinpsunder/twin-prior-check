@@ -57,7 +57,7 @@ class VerifyTest(unittest.TestCase):
         self.assertTrue(verify.verify(self.path).ok)
 
     def test_result_says_what_was_checked(self):
-        result = verify.verify(self.path, self.head, limit=1.0)
+        result = verify.verify(self.path, self.head, agreed_limit=1.0)
         self.assertTrue(result.ok, msg=result.problems)
         self.assertEqual(result.cell, {"age_band": [20, 39], "sex": 1})
         self.assertEqual((result.limit, result.order), (1.0, config.INDICATORS))
@@ -91,7 +91,7 @@ class VerifyTest(unittest.TestCase):
         self.assertIn("f" * 64, " ".join(lines))  # the full hash, never split
 
     def test_agreed_limit(self):
-        self.assertEqual(verify.verify(self.path, limit=2.0).problems,
+        self.assertEqual(verify.verify(self.path, agreed_limit=2.0).problems,
                          ["line 1: the log's limit is 1 bit, but the agreed limit is 2 bits"])
 
     def test_other_order_is_named(self):

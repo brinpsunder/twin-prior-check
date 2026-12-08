@@ -223,13 +223,12 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
     return problems
 
 
-def verify_records(records, head=None, limit=None):
+def verify_records(records, head=None, agreed_limit=None):
     """Check records already read from a log; returns a Result.
 
-    limit: the limit in bits the patient agreed to, if any; a log with
-    another limit is a problem.
+    agreed_limit: the limit in bits the patient agreed to, if any; a log
+    with another limit is a problem.
     """
-    agreed = limit
     result = Result(len(records))
     if records:
         result.head = records[-1].get("hash") if isinstance(records[-1], dict) else None
@@ -249,9 +248,9 @@ def verify_records(records, head=None, limit=None):
         result.problems.append(f"line 1: {error}")
         return result
     result.cell, result.limit, result.order = first["data"]["patient"], limit, order
-    if agreed is not None and limit != agreed:
+    if agreed_limit is not None and limit != agreed_limit:
         result.problems.append(f"line 1: the log's limit is {text.bits(limit)}, but the agreed "
-                               f"limit is {text.bits(agreed)}")
+                               f"limit is {text.bits(agreed_limit)}")
 
     states = {r: {"budget": budget.Budget(limit), "released": [], "position": -1}
               for r in recipients}
@@ -281,11 +280,11 @@ def verify_records(records, head=None, limit=None):
     return result
 
 
-def verify(path, head=None, limit=None):
+def verify(path, head=None, agreed_limit=None):
     """Read and check the log at path.
 
-    head: a head hash the patient kept, if any. limit: the limit in bits the
-    patient agreed to, if any.
+    head: a head hash the patient kept, if any. agreed_limit: the limit in
+    bits the patient agreed to, if any.
 
     Returns a Result; result.ok is True only if the chain is intact, every
     bound, cost and amount spent matches its recomputed value, no release
@@ -297,7 +296,7 @@ def verify(path, head=None, limit=None):
         records = ledger.read(path)
     except ledger.LedgerError as error:
         return Result(0, [str(error)], None)
-    return verify_records(records, head, limit)
+    return verify_records(records, head, agreed_limit)
 
 
 def describe(result, width=text.WIDTH):
