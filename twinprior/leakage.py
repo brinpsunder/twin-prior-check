@@ -113,7 +113,8 @@ def decompose(bank, person, released, twin=TWIN, rich=RICH):
       delta      TOT - REP (signed gap, primary)
       delta_abs  |TOT| - REP (two-sided gap, secondary)
       factor     F = 2^delta: odds a recipient knowing z computes under the
-                 rich model / largest odds the twin reported (not a true risk)
+                 rich model / largest odds the twin's bound allows (not a
+                 true risk)
       part_b     REL - rep
       slack      rep - REP (<= 0 by construction)
       bound_rich eps_AZ(S; a, z): the §2 bound under the rich model,
