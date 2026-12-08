@@ -15,10 +15,12 @@ class Budget:
     """Budget of limit_bits for one recipient and one pass of the filter.
 
     Definition: docs/method.md §2
-    After releases S_k the amount spent is eps_A(S_k; a), taken as at least
-    the amount spent before (a running maximum). Each release is charged the
-    increase. Nothing is ever refunded, so spent never decreases. Nothing
-    carries over to a later session.
+    After releases S_k the amount spent is the running maximum
+    max(eps_A(S_1; a), ..., eps_A(S_k; a)) over the release sets so far. A
+    running maximum is needed because the twin model for each subset is fitted
+    separately, so eps_A need not grow when an indicator is added. Each
+    release is charged the increase. Nothing is ever refunded, so spent never
+    decreases. Nothing carries over to a later session.
     """
 
     def __init__(self, limit_bits=config.DEFAULT_LIMIT_BITS):
