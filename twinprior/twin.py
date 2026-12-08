@@ -6,8 +6,8 @@ Each recipient (config.RECIPIENTS) gets its own lifetime budget and its own
 run of the release filter (budget.run_filter). Every decision is written to
 one hash-chained log per patient (ledger.Ledger):
 
-  setup    (first record) what verify needs to recompute every bound without
-           the twin's code or data: the patient's age-sex cell (the only fact
+  setup    (first record) what verify needs to recompute every bound from
+           the log alone: the patient's age-sex cell (the only fact
            the twin assumes a recipient knows; the exact age is not stored),
            the limit, the filter order, the recipients and the twin models'
            parameters.

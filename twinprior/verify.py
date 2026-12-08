@@ -2,10 +2,12 @@
 
 Definition: docs/method.md §2
 
-verify rebuilds the twin models from the setup record alone and recomputes
-each bound, cost and running amount spent per recipient with leakage.bound
-and budget.Budget. It does not use the twin's code or data. Fail closed: a
-record that cannot be checked is a problem, and an empty log is never OK.
+verify reads only the log and never calls twin.py. It rebuilds the twin
+models from the parameters in the setup record and recomputes each bound,
+cost and running amount spent per recipient with the same functions the twin
+uses (leakage.bound, budget). So it catches an edited or inconsistent log,
+but not an error in the bound formula itself. Fail closed: a record that
+cannot be checked is a problem, and an empty log is never OK.
 """
 import math
 from dataclasses import dataclass, field
