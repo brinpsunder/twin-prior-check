@@ -122,9 +122,6 @@ class FittedFilterTest(unittest.TestCase):
                              for k in range(len(released))]), places=12)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class SubsetBoundTest(unittest.TestCase):
     """docs/method.md §2: on the committed synthetic bank, fitted as the demo does,
@@ -145,3 +142,7 @@ class SubsetBoundTest(unittest.TestCase):
                 for size in range(len(released)):
                     for subset in itertools.combinations(released, size):
                         self.assertLessEqual(leakage.bound(self.bank, facts, subset), rep)
+
+
+if __name__ == "__main__":
+    unittest.main()
