@@ -39,7 +39,8 @@ def pick_patient(population):
                       & (population["income_group"] == INCOME)
                       & (population["bp_pills"] == PILLS)]
     if rows.empty:
-        raise ValueError(f"nobody aged {AGE_LOW}-{AGE_HIGH} with {INCOME} income and pills")
+        raise ValueError(f"nobody aged {AGE_LOW}-{AGE_HIGH} with {INCOME} income and "
+                         "blood-pressure pills")
     row = rows.sort_values("person_id").iloc[0]
     patient = {"age": int(row["age"]), "sex": int(row["sex"])}
     patient.update({name: int(row[name]) for name in config.INDICATORS})
