@@ -99,7 +99,7 @@ def fit(frame):
     age_sex = age_sex / age_sex.sum()
 
     # Step 2: weighted income shares within each age x sex cell.
-    cell_names = [features._cell(a, s) for a, s in zip(sample["age"], sample["sex"])]
+    cell_names = [features.cell_name(a, s) for a, s in zip(sample["age"], sample["sex"])]
     income = pd.DataFrame({"cell": cell_names, "group": sample["income_group"].to_numpy(),
                            "weight": weight})
     groups = list(config.INCOME_GROUPS)
@@ -147,7 +147,7 @@ def draw(params, n=config.SYNTH_N, seed=config.SYNTH_SEED):
     })
 
     # Step 2
-    cell_names = [features._cell(a, s) for a, s in zip(frame["age"], frame["sex"])]
+    cell_names = [features.cell_name(a, s) for a, s in zip(frame["age"], frame["sex"])]
     groups = config.INCOME_GROUPS
     cumulative = np.array([[params["income_given_cell"][cell][group] for group in groups]
                            for cell in cell_names]).cumsum(axis=1)

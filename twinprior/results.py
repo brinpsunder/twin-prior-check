@@ -337,7 +337,7 @@ def poststratified_weight(frame, sample):
     """sample's weights scaled so each age x sex cell sums to the weight of all
     people in frame with a known diabetes status."""
     def cells(f):
-        return pd.Series([features._cell(a, s) for a, s in zip(f["age"], f["sex"])],
+        return pd.Series([features.cell_name(a, s) for a, s in zip(f["age"], f["sex"])],
                          index=f.index)
     known = frame[frame["diabetes"].notna()]
     target = known["weight"].groupby(cells(known)).sum()

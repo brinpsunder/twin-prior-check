@@ -83,7 +83,7 @@ def _number(value):
     return math.nan if _missing(value) else float(value)
 
 
-def _cell(age, sex):
+def cell_name(age, sex):
     """Name of the age x sex cell, or None if age or sex is unknown."""
     if _missing(age) or _missing(sex):
         return None
@@ -103,7 +103,7 @@ def encode(person, knowledge, released):
     released indicators (0 / 1). Missing inputs give NaN in the columns that
     use them.
     """
-    cell = _cell(person.get("age"), person.get("sex"))
+    cell = cell_name(person.get("age"), person.get("sex"))
     row = {"const": 1.0}
     for name in CELLS[1:]:
         row[name] = math.nan if cell is None else float(cell == name)

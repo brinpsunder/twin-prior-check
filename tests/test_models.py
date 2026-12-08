@@ -67,7 +67,7 @@ class ModelBankTest(unittest.TestCase):
         people = sample.to_dict("records")
         base = np.array([self.bank.prob(BASE, {}, p) for p in people])
         rich = np.array([self.bank.prob(RICH, {}, p) for p in people])
-        cells = [features._cell(p["age"], p["sex"]) for p in people]
+        cells = [features.cell_name(p["age"], p["sex"]) for p in people]
         w = sample["weight"].to_numpy()
         for cell in set(cells):
             inside = np.array([c == cell for c in cells])

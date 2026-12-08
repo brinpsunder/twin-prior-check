@@ -169,7 +169,7 @@ class AnalyseTest(unittest.TestCase):
         weight = results.poststratified_weight(frame, sample)
 
         def totals(f, w):
-            cells = [features._cell(a, s) for a, s in zip(f["age"], f["sex"])]
+            cells = [features.cell_name(a, s) for a, s in zip(f["age"], f["sex"])]
             return pd.Series(np.asarray(w, dtype=float)).groupby(cells).sum()
         known = frame[frame["diabetes"].notna()]
         pd.testing.assert_series_equal(totals(sample, weight), totals(known, known["weight"]))
