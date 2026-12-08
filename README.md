@@ -43,7 +43,7 @@ If a downloaded NHANES file differs from the one recorded in `results/results.js
 ## Data
 
 - **Demo:** a synthetic population generated from NHANES patterns. No real person appears in any per-person example.
-- **Main estimates:** NHANES 2021–2023, a public US health survey by the National Center for Health Statistics. The raw files are downloaded from the CDC by a script and are not stored in this repository. We use them for statistical analysis only, following the NCHS data use terms.
+- **Main estimates:** NHANES 2021–2023, a public US health survey by the National Center for Health Statistics. The raw files are downloaded from the CDC by a script and are not stored in this repository. They are used for statistical analysis only: no attempt is made to identify or link any individual. Anyone who runs this code must follow the [NCHS data use terms](https://www.cdc.gov/nchs/policy/data-user-agreement.html).
 
 ## Licence
 
