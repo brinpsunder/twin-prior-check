@@ -20,7 +20,6 @@ import math
 import numbers
 
 from twinprior import budget, config, leakage, ledger, models, text
-from twinprior.verify import SCHEMA, VERSION
 
 
 def _real(value):
@@ -123,7 +122,7 @@ def share(bank, patient, path, recipients=config.RECIPIENTS,
     cell, values = _check_patient(patient, order)
     facts = cell_facts(cell)
     records = [("setup", {
-        "schema": SCHEMA, "version": VERSION,
+        "schema": ledger.SCHEMA, "version": ledger.VERSION,
         "patient": cell, "limit_bits": limit_bits,
         "order": list(order), "recipients": list(recipients),
         "twin_models": twin_models(bank, order),

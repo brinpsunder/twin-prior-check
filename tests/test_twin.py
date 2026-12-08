@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from tests.fake_data import hand_bank
-from twinprior import config, leakage, ledger, models, twin, verify
+from twinprior import config, leakage, ledger, models, twin
 
 INDICATORS = config.INDICATORS
 YOUNG = {"age": 35, "sex": 1, "bmi_over_30": 1, "high_bp": 0, "high_chol": 1}
@@ -37,7 +37,7 @@ class ShareTest(unittest.TestCase):
         setup = records[0]
         self.assertEqual(setup["kind"], "setup")
         data = setup["data"]
-        self.assertEqual((data["schema"], data["version"]), (verify.SCHEMA, verify.VERSION))
+        self.assertEqual((data["schema"], data["version"]), (ledger.SCHEMA, ledger.VERSION))
         self.assertEqual(data["patient"], {"age_band": [20, 39], "sex": 1})  # not the exact age
         self.assertEqual(data["limit_bits"], config.DEFAULT_LIMIT_BITS)
         self.assertEqual(data["order"], list(INDICATORS))

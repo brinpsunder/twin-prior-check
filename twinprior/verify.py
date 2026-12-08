@@ -14,8 +14,6 @@ from dataclasses import dataclass, field
 
 from twinprior import budget, config, features, leakage, ledger, models, text
 
-SCHEMA = "twinprior-log"  # written in the setup record by twin.share
-VERSION = 1
 TOLERANCE = 1e-9  # bits; logged and recomputed numbers may differ by at most this
 
 RELEASE_FIELDS = ("recipient", "indicator", "value", "bound", "cost", "spent")
@@ -106,7 +104,7 @@ def setup_bank(setup):
     """
     if not isinstance(setup, dict):
         raise ValueError("setup data is not an object")
-    if setup.get("schema") != SCHEMA or setup.get("version") != VERSION:
+    if setup.get("schema") != ledger.SCHEMA or setup.get("version") != ledger.VERSION:
         raise ValueError(f"unknown schema {setup.get('schema')!r} version {setup.get('version')!r}")
     if set(setup) != SETUP_FIELDS:
         raise ValueError(f"setup has fields {sorted(setup)}, expected {sorted(SETUP_FIELDS)}")

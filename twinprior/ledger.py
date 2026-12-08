@@ -38,6 +38,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 GENESIS = "0" * 64
+SCHEMA = "twinprior-log"  # the schema and version of the setup record that twin.share writes
+VERSION = 1
 KINDS = ("setup", "release", "denied")
 FIELDS = ("seq", "kind", "time", "prev", "data", "hash")
 
