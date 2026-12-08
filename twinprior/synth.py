@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from twinprior import config, features, models, nhanes, survey
+from twinprior import config, features, models, nhanes, survey, text
 
 # Columns of the synthetic population, in order.
 COLUMNS = ("person_id", "age", "sex", "income_group", "bp_pills",
@@ -273,5 +273,5 @@ def main(raw_dir=config.RAW_DIR, out_dir=config.SYNTH_DIR,
     for row in table[~table["inside"]].itertuples():
         print(f"  outside: {row.statistic} = {row.synthetic:.3f} "
               f"(NHANES {row.nhanes:.3f}, CI {row.ci_low:.3f} to {row.ci_high:.3f})")
-    print(f"Written to {Path(out_dir)}")
+    print(f"Written to {text.shown(out_dir)}")
     return 0
