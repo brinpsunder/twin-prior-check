@@ -107,7 +107,7 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
 
     print("twin-prior-check demo")
     _step(1, "Fictional people, for demonstration only")
-    _tell(f"{len(population):,} people (docs/method.md §6); real estimates are in "
+    _tell(f"{len(population):,} people (docs/method.md §6); estimates on NHANES are in "
           "results/results.md.")
 
     _step(2, "Fit the models")
@@ -124,8 +124,8 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     sex = "woman" if patient["sex"] == 1 else "man"
     band = twin.age_band(patient["age"])
     values = ", ".join(f"{name} = {patient[name]}" for name in config.INDICATORS)
-    _tell(f"Rule: the first aged {AGE_LOW}-{AGE_HIGH} with {INCOME} income and pills: a case "
-          "where they matter.")
+    _tell(f"Rule: the first aged {AGE_LOW}-{AGE_HIGH} with {INCOME} income and pills; not a "
+          "typical case.")
     _tell(f"{person_id}: {sex}, aged {band[0]}-{band[1]}; {values} (fictional)")
     _tell(f"high_bp: measured at or above {config.SYSTOLIC_CUTOFF:g}/"
           f"{config.DIASTOLIC_CUTOFF:g} mmHg at the exam; pills can keep it at 0.")
@@ -137,15 +137,16 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     shared = twin.share(bank, patient, log, clock=ledger.fixed_clock())
     head = shared["head"]
     records = ledger.read(log)
-    _tell("Bound: the most the shared indicators can change a recipient's odds of diabetes "
-          "(chance / (1 - chance)), in bits; 1 bit doubles the odds. An indicator is shared "
-          f"only if the bound stays within the limit. Log: {text.shown(log)}")
+    _tell("Bound: the twin's worst case, for a recipient who knows only age and sex, of how "
+          "much the shared indicators can change the odds of diabetes (chance / (1 − chance)), "
+          "up or down, in bits; 1 bit is a factor of 2. Indicators are shared only within the "
+          "limit.")
     _say(twin.format_summary(shared["recipients"], INNER))
     for record in records:
         data = record["data"]
         if record["kind"] == "denied" and data["recipient"] == RECIPIENT:
-            _say(f"{data['indicator']} withheld: would allow {data['bound_if_released']:.2f} "
-                 f"bits > {limit:g}")
+            _say(f"{data['indicator']} withheld: bound if shared "
+                 f"{data['bound_if_released']:.2f} bits > limit {text.bits(limit)}")
     _tell("Head hash, a fingerprint of the whole log that the patient keeps to detect later "
           f"edits: {head}")
 
@@ -190,12 +191,13 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
          f"{run} verify {shlex.quote(text.shown(log))} {check}",
          f"{run} verify {shlex.quote(text.shown(rehashed))} {check}",
          f"{run} correct {shlex.quote(text.shown(log))} {check} \\",
-         f"    --income {INCOME} --pills {PILLS} --recipient {RECIPIENT} \\",
-         f"    --models {shlex.quote(text.shown(models_path))}")
+         f"    --income {INCOME} --pills {PILLS} --recipient {RECIPIENT} "
+         f"--models {shlex.quote(text.shown(models_path))}")
     print()
     for line in text.wrap(
-            f"In short: the twin told the patient the {RECIPIENT}'s estimate could rise to at "
-            f"most {row['p_twin_max']:.1%}; an {RECIPIENT} that also knows income and pills "
-            f"could, under the model, estimate {row['p_real']:.1%}.", hang=""):
+            "In short (a fictional patient picked so that income and pills matter): the twin "
+            f"told the patient the {RECIPIENT}'s estimate could rise to at most "
+            f"{row['p_twin_max']:.1%}; if the {RECIPIENT} also knows income and pills, it "
+            f"could estimate {row['p_real']:.1%} under the model.", hang=""):
         print(line)
     return 0
