@@ -55,7 +55,7 @@ The recipient also knows `z` = (income group, blood-pressure pills).
 - **Releases given the extra knowledge:** `REL = [lo P(D | a, z, r_S) − lo P(D | a, z)] / ln 2`.
 - **Total:** `TOT = KNOW + REL`. This is the recipient's belief relative to the twin's assumed starting point.
 - **Gap in bits:** `Δ = TOT − REP`.
-  - On the odds scale: `F = 2^Δ` = the odds a recipient who also knows `z` computes under the rich model ÷ the largest odds the twin reported. These are model-based odds, not the person's true risk.
+  - On the odds scale: `F = 2^Δ` = the odds a recipient who also knows `z` computes under the rich model ÷ the largest odds the twin's bound allows. These are model-based odds, not the person's true risk.
 - **Exact split:** `Δ = KNOW + (REL − rep) + (rep − REP)`.
   - `rep` is the twin's realised (not worst-case) value for the patient.
   - Part (b) is `REL − rep`, in either direction.
@@ -84,7 +84,7 @@ The recipient also knows `z` = (income group, blood-pressure pills).
 - **Default limit:** `B = 1`, with the filter order from §2 and the twin fitted once (§4).
 - **Statistic:** `Q95(Δ)`, the weighted 95th percentile of the signed gap (§3), not the mean of the worst 5%.
 - **Decision:**
-  - **supported** if the lower 95% CI bound of `Q95(Δ)` is ≥ 1 bit. That is, the data support that for at least 5% of adults the model-based odds of a recipient who also knows `z` are at least twice the largest odds the twin reported;
+  - **supported** if the lower 95% CI bound of `Q95(Δ)` is ≥ 1 bit. That is, the data support that for at least 5% of adults the model-based odds of a recipient who also knows `z` are at least twice the largest odds the twin's bound allows;
   - **refuted** if the upper bound is < 1 bit;
   - **inconclusive** otherwise.
 - **Also reported:**
