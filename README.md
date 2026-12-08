@@ -41,6 +41,15 @@ Main result at the default limit (1 bit, odds may at most double), US adults 202
 
 If a downloaded NHANES file differs from the one recorded in `results/results.json`, `make results` prints a warning. The `software` block in `results/results.json` records the Python and library versions and will differ on other versions.
 
+## Limits
+
+- This is not differential privacy: no noise is added. The bound is a model-based worst case on how far a recipient's odds of diabetes can move, given what the recipient is assumed to know.
+- `verify` does not check that the logged twin models are honest, and neither `verify` nor `correct` can see sharing that was never logged.
+- There is one budget per recipient, for one pass of the filter over the three indicators; nothing carries over between sessions.
+- A recipient's extra knowledge is limited to income group and blood-pressure pills.
+- The estimates use complete cases from one NHANES cycle (2021–2023).
+- The decision rule was fixed on 4 December 2026, after an exploratory run and before the main run, but it was not preregistered publicly.
+
 ## Data
 
 - **Demo:** a synthetic population generated from NHANES patterns. No real person appears in any per-person example.
