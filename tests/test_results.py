@@ -128,12 +128,15 @@ class AnalyseTest(unittest.TestCase):
 
     def test_decision_lines(self):
         decision = self.result["decision"]
-        self.assertEqual(set(decision), {"primary", "secondary_know_q95",
-                                         "secondary_share_know_ge_1"})
-        stats = self.result["limits"]["1"]
-        q95 = stats["delta_q95"]
-        self.assertEqual(decision["primary"]["result"],
-                         results.decide(q95["ci_low"], q95["ci_high"], 1.0))
+        q95 = self.result["limits"]["1"]["delta_q95"]
+        self.assertEqual(decision["result"], results.decide(q95["ci_low"], q95["ci_high"], 1.0))
+        self.assertEqual(decision["also_reported"], ["know_q95", "share_know_ge_1"])
+        lines = results.decision_lines(self.result)
+        self.assertEqual(len(lines), 2)
+        self.assertIn(decision["result"], lines[0])
+        self.assertTrue(lines[1].startswith("Also reported (§5):"))
+        for verdict in ("supported", "refuted", "inconclusive"):
+            self.assertNotIn(verdict, lines[1])
         self.assertIn("sensitivity_wtmec2yr", self.result)
 
     def test_summary_fits_the_terminal(self):
@@ -170,8 +173,6 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(results.decide(0.5, 0.99, 1.0), "refuted")
         self.assertEqual(results.decide(0.5, 1.0, 1.0), "inconclusive")
         self.assertEqual(results.decide(0.51, 1.18, 1.0), "inconclusive")
-        self.assertEqual(results.decide(0.069, 0.228, 0.05), "supported")
-        self.assertEqual(results.decide(0.003, 0.154, 0.05), "inconclusive")
 
     def test_interval_bits(self):
         # two replicates at +-0.5 around 1: V = 0.5 / (2 * 0.25) = 1

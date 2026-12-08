@@ -37,11 +37,11 @@ LN2 = math.log(2)
 EXPECTED_N = 4607
 EXPECTED_CASES = 755
 
-# §5: the decision is on Q95(Δ) at B = 1 against 1 bit. Q95(KNOW) >= 1 bit
-# is the same as a share KNOW >= 1 of at least 5%.
+# §5: the decision is on Q95(Δ) at B = 1 against 1 bit.
 DECISION_LIMIT = 1.0
 DECISION_BITS = 1.0
-DECISION_SHARE = 0.05
+# §5 "also reported", next to the decision; no decision rule applies to them.
+ALSO_REPORTED = ("know_q95", "share_know_ge_1")
 
 # The parts of leakage.decompose used here.
 PARTS = ("know", "rel", "tot", "rep", "REP", "delta", "delta_abs", "part_b", "slack",
@@ -290,30 +290,18 @@ def analyse(frame, limits=LIMITS, sensitivity=True):
                 with_factor(stats[name])
         result["limits"][f"{limit:g}"] = stats
 
-    result["decision"] = decisions(result["limits"][f"{DECISION_LIMIT:g}"])
+    result["decision"] = decision(result["limits"][f"{DECISION_LIMIT:g}"])
     if sensitivity and "weight_mec" in sample:
         result["sensitivity_wtmec2yr"] = sensitivity_run(sample)
     return result
 
 
-def decisions(stats):
-    """§5 decision on Q95(Δ) and the two secondary lines on KNOW."""
-    primary = stats["delta_q95"]
-    know = stats["know_q95"]
-    share = stats["share_know_ge_1"]
-    return {
-        "primary": {"statistic": "delta_q95", "limit": DECISION_LIMIT,
-                    "threshold": DECISION_BITS,
-                    "result": decide(primary["ci_low"], primary["ci_high"], DECISION_BITS)},
-        "secondary_know_q95": {"statistic": "know_q95", "limit": DECISION_LIMIT,
-                               "threshold": DECISION_BITS,
-                               "result": decide(know["ci_low"], know["ci_high"],
-                                                DECISION_BITS)},
-        "secondary_share_know_ge_1": {"statistic": "share_know_ge_1",
-                                      "limit": DECISION_LIMIT, "threshold": DECISION_SHARE,
-                                      "result": decide(share["ci_low"], share["ci_high"],
-                                                       DECISION_SHARE)},
-    }
+def decision(stats):
+    """§5 decision on Q95(Δ) at B = 1, and the names of the statistics also reported."""
+    q95 = stats["delta_q95"]
+    return {"statistic": "delta_q95", "limit": DECISION_LIMIT, "threshold": DECISION_BITS,
+            "result": decide(q95["ci_low"], q95["ci_high"], DECISION_BITS),
+            "also_reported": list(ALSO_REPORTED)}
 
 
 def sensitivity_run(sample):
@@ -368,21 +356,18 @@ def _show(name, entry):
 
 
 def decision_lines(result):
-    """The §5 decision and the two secondary lines, as sentences."""
+    """The §5 decision and the statistics also reported next to it, as sentences."""
     stats = result["limits"][f"{DECISION_LIMIT:g}"]
-    d = result["decision"]
     q95, know, share = stats["delta_q95"], stats["know_q95"], stats["share_know_ge_1"]
     return [
-        f"Decision (§5, B = 1, Q95 of Δ against 1 bit): {d['primary']['result']}. "
+        f"Decision (§5, B = 1, Q95 of Δ against 1 bit): {result['decision']['result']}. "
         f"Q95(Δ) = {_bits(q95['estimate'])} bits, 95% CI {_bits(q95['ci_low'])} to "
         f"{_bits(q95['ci_high'])}.",
-        f"Secondary, not the §5 decision: extra knowledge alone exceeds the whole default "
-        f"limit for at least 5% of adults (Q95(KNOW) against 1 bit): "
-        f"{d['secondary_know_q95']['result']}. Q95(KNOW) = {_bits(know['estimate'])} bits, "
-        f"95% CI {_bits(know['ci_low'])} to {_bits(know['ci_high'])}.",
-        f"Secondary, same claim as a share (KNOW ≥ 1 bit against 5%): "
-        f"{d['secondary_share_know_ge_1']['result']}. Share = {_pct(share['estimate'])}, "
-        f"95% CI {_pct(share['ci_low'])} to {_pct(share['ci_high'])}.",
+        f"Also reported (§5): Q95(KNOW) = {_bits(know['estimate'])} bits, 95% CI "
+        f"{_bits(know['ci_low'])} to {_bits(know['ci_high'])}; share with KNOW ≥ 1 bit "
+        f"(extra knowledge alone exceeds the whole default limit) = "
+        f"{_pct(share['estimate'])}, 95% CI {_pct(share['ci_low'])} to "
+        f"{_pct(share['ci_high'])}.",
     ]
 
 
@@ -422,7 +407,7 @@ def markdown(result):
         "",
         "An exploratory run was made while the definitions in docs/method.md were being set.",
         "",
-        "## Decision",
+        "## Decision and also reported",
         "",
     ]
     for line in decision_lines(result):
