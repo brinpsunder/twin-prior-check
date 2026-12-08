@@ -17,7 +17,7 @@ Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4) and `make`. If `pytho
   - `verify` passing on the log and failing on two edited copies;
   - `correct` showing how far the twin's number is off for an insurer that also knows the patient's income group and blood-pressure pills.
 - `make synth` rebuilds the synthetic population from NHANES (downloads the NHANES files first). It overwrites `data/synthetic/`, so the demo would then show other people and numbers.
-- `make results` computes the main estimates on NHANES (see [Results](#results)).
+- `make results` computes the main estimates on NHANES (see [Results](#results)). It overwrites `results/`; check what changed with `git diff results/`.
 - `make clean` removes `.venv`, the demo output in `out/`, the downloaded NHANES files in `data/raw/` and Python caches.
 
 Check and correct a log yourself, from the project folder (`make demo` prints these with the real file name and head hash):
