@@ -162,6 +162,7 @@ def vector_parts(bank, mats, index):
         rows = index == position
         if not rows.any():
             continue
+        # Fills lo_ar and REP for the twin, lo_azr and bound_rich for the rich model, in place.
         for knowledge, own_lo, worst, lo_0 in ((TWIN, lo_ar, REP, lo_a),
                                               (RICH, lo_azr, bound_rich, lo_az)):
             own, fixed = mats[models.ModelBank.key(knowledge, subset)]
