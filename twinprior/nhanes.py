@@ -41,12 +41,11 @@ def download(names=config.NHANES_FILES, raw_dir=config.RAW_DIR, force=False):
     """
     raw_dir = Path(raw_dir)
     raw_dir.mkdir(parents=True, exist_ok=True)
-    paths = []
-    for name in names:
-        path = raw_dir / f"{name}.xpt"
-        paths.append(path)
-        if path.exists() and not force:
-            continue
+    paths = [raw_dir / f"{name}.xpt" for name in names]
+    todo = [(name, path) for name, path in zip(names, paths) if force or not path.exists()]
+    if todo:
+        print("Downloading NHANES 2021-2023 files from the CDC ...", flush=True)
+    for name, path in todo:
         url = config.NHANES_URL.format(name=name)
         error = None
         for attempt in range(2):

@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import io
 import tempfile
@@ -168,6 +169,7 @@ class DownloadTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.addCleanup(self.tmp.cleanup)
+        self.out = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
 
     def urlopen(self, *bodies):
         responses = [FakeResponse(body) for body in bodies]
@@ -180,6 +182,7 @@ class DownloadTest(unittest.TestCase):
         self.assertEqual(paths[0].read_bytes(), self.GOOD)
         request = opened.call_args[0][0]
         self.assertEqual(request.full_url, config.NHANES_URL.format(name="DEMO_L"))
+        self.assertIn("Downloading NHANES", self.out.getvalue())
 
     def test_skips_existing_file(self):
         (self.dir / "DEMO_L.xpt").write_bytes(b"old")
@@ -187,6 +190,7 @@ class DownloadTest(unittest.TestCase):
             nhanes.download(["DEMO_L"], self.dir)
         opened.assert_not_called()
         self.assertEqual((self.dir / "DEMO_L.xpt").read_bytes(), b"old")
+        self.assertEqual(self.out.getvalue(), "")
 
     def test_force_downloads_again(self):
         (self.dir / "DEMO_L.xpt").write_bytes(b"old")
