@@ -36,9 +36,9 @@ def _lists(value):
 class VectorTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.sample = models.common_sample(_frame(), results.KNOWLEDGE_SETS,
+        cls.sample = models.common_sample(_frame(), config.KNOWLEDGE_SETS,
                                           config.INDICATORS).reset_index(drop=True)
-        cls.bank = models.fit_bank(cls.sample, results.KNOWLEDGE_SETS, config.INDICATORS)
+        cls.bank = models.fit_bank(cls.sample, config.KNOWLEDGE_SETS, config.INDICATORS)
         cls.mats = results.design_matrices(cls.sample)
 
     def test_vectorised_equals_decompose(self):

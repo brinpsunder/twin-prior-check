@@ -113,7 +113,7 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
           "(results/results.md).")
 
     _step(2, "Fit the models")
-    bank = models.fit_bank(population, synth.KNOWLEDGE_SETS, config.INDICATORS)
+    bank = models.fit_bank(population, config.KNOWLEDGE_SETS, config.INDICATORS)
     models_path = out_dir / "models.json"
     models_path.write_bytes((json.dumps(bank.to_dict(), indent=1) + "\n").encode("utf-8"))
     people = bank.model(leakage.TWIN, ()).n

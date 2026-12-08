@@ -19,7 +19,7 @@ import pandas as pd
 
 from twinprior import config
 
-KNOWN_FACTS = config.BASE_KNOWLEDGE + config.EXTRA_KNOWLEDGE
+KNOWN_FACTS = config.RICH_KNOWLEDGE
 
 
 def _cell_name(sex, band):

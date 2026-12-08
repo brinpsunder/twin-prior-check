@@ -4,7 +4,7 @@ All quantities are log-odds differences in bits (base 2). One bit means the
 odds of diabetes double (or halve).
 
 The twin assumes the recipient knows only the age and sex cell a
-(config.BASE_KNOWLEDGE). Its bound eps_A(S; a) is a worst case over all
+(config.TWIN_KNOWLEDGE). Its bound eps_A(S; a) is a worst case over all
 values the released indicators could take, so it reads only age and sex and
 never the patient's own health values. The split in decompose() compares it
 with what a recipient who also knows z = (income, pills) can infer.
@@ -14,8 +14,8 @@ import math
 
 from twinprior import config, features
 
-TWIN = config.BASE_KNOWLEDGE
-RICH = config.BASE_KNOWLEDGE + config.EXTRA_KNOWLEDGE
+TWIN = config.TWIN_KNOWLEDGE
+RICH = config.RICH_KNOWLEDGE
 
 # Known fact -> the person field it reads.
 FACT_FIELDS = {"age": "age", "sex": "sex", "income": "income_group", "bp_pills": "bp_pills"}

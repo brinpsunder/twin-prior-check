@@ -96,8 +96,8 @@ class SynthTest(unittest.TestCase):
             loaded = synth.load_population(Path(folder) / "population.csv")
         pd.testing.assert_frame_equal(loaded.drop(columns="weight"), self.population)
         self.assertTrue((loaded["weight"] == 1.0).all())
-        bank = models.fit_bank(loaded, synth.KNOWLEDGE_SETS, config.INDICATORS)
-        self.assertEqual(bank.model(synth.RICH, ()).n, len(loaded))
+        bank = models.fit_bank(loaded, config.KNOWLEDGE_SETS, config.INDICATORS)
+        self.assertEqual(bank.model(config.RICH_KNOWLEDGE, ()).n, len(loaded))
 
     def test_check_table(self):
         table = synth.check(self.frame, self.population)

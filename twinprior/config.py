@@ -13,8 +13,9 @@ NHANES_FILES = ("DEMO_L", "DIQ_L", "GHB_L", "BPQ_L", "BMX_L", "BPXO_L", "TCHOL_L
 NHANES_STRATA = tuple(range(173, 188))  # SDMVSTRA, 2 PSUs each (DEMO_L codebook)
 
 # What a recipient knows about the patient
-BASE_KNOWLEDGE = ("age", "sex")            # what the twin's bound assumes
-EXTRA_KNOWLEDGE = ("income", "bp_pills")   # what a recipient may also know
+TWIN_KNOWLEDGE = ("age", "sex")                           # what the twin's bound assumes
+RICH_KNOWLEDGE = TWIN_KNOWLEDGE + ("income", "bp_pills")  # what a recipient may also know
+KNOWLEDGE_SETS = (TWIN_KNOWLEDGE, RICH_KNOWLEDGE)         # the model bank fits both
 
 # Yes/no indicators the twin may release
 INDICATORS = ("bmi_over_30", "high_bp", "high_chol")

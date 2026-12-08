@@ -27,7 +27,6 @@ import statsmodels
 from twinprior import budget, config, features, leakage, models, nhanes, survey, text
 
 TWIN, RICH = leakage.TWIN, leakage.RICH
-KNOWLEDGE_SETS = (TWIN, RICH)
 SUBSETS = models.subsets(config.INDICATORS)
 LIMITS = (0.5, 1.0, 2.0)          # §2: strict, default, loose
 RHO = 0.5                         # §4: Fay's rho
@@ -133,7 +132,7 @@ def design_matrices(sample):
     """
     people = sample[["age", "sex", "income_group", "bp_pills", *config.INDICATORS]]
     mats = {}
-    for knowledge in KNOWLEDGE_SETS:
+    for knowledge in config.KNOWLEDGE_SETS:
         for subset in SUBSETS:
             own = features.design_matrix(people, knowledge, subset)[0].to_numpy()
             fixed = []
@@ -263,11 +262,12 @@ def analyse(frame, limits=LIMITS, sensitivity=True):
 
     Returns a dict of aggregate numbers only.
     """
-    sample = models.common_sample(frame, KNOWLEDGE_SETS, config.INDICATORS).reset_index(drop=True)
+    sample = models.common_sample(frame, config.KNOWLEDGE_SETS, config.INDICATORS)
+    sample = sample.reset_index(drop=True)
     y = sample["diabetes"].to_numpy(dtype=float)
     weight = sample["weight"].to_numpy(dtype=float)
     df = survey.design_df(sample)
-    bank = models.fit_bank(sample, KNOWLEDGE_SETS, config.INDICATORS)
+    bank = models.fit_bank(sample, config.KNOWLEDGE_SETS, config.INDICATORS)
     mats = design_matrices(sample)
     replicate_weights = survey.fay_brr_weights(sample, RHO)
     replicate_banks = [refit_rich(bank, mats, y, w) for w in replicate_weights]
@@ -320,7 +320,8 @@ def decision(stats):
 def sensitivity_run(sample):
     """Point estimates at B = 1 with the exam weight WTMEC2YR (§1), same people."""
     weight = sample["weight_mec"].to_numpy(dtype=float)
-    bank = models.fit_bank(sample, KNOWLEDGE_SETS, config.INDICATORS, weight_col="weight_mec")
+    bank = models.fit_bank(sample, config.KNOWLEDGE_SETS, config.INDICATORS,
+                           weight_col="weight_mec")
     parts, _, withheld = person_parts(bank, sample, DECISION_LIMIT)
     stats = statistics(parts, withheld, weight, DECISION_LIMIT)
     out = {name: float(stats[name]) for name in SENSITIVITY_STATS}

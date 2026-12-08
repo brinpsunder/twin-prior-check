@@ -42,7 +42,7 @@ def hand_bank(bits_young, bits_old=None, const=-2.0, rich_bits=None):
     from twinprior import config, features, models
 
     bits_old = bits_young if bits_old is None else bits_old
-    knowledge_sets = (config.BASE_KNOWLEDGE, config.BASE_KNOWLEDGE + config.EXTRA_KNOWLEDGE)
+    knowledge_sets = config.KNOWLEDGE_SETS
     bank = {}
     for knowledge in knowledge_sets:
         for released in models.subsets(config.INDICATORS):
@@ -52,7 +52,7 @@ def hand_bank(bits_young, bits_old=None, const=-2.0, rich_bits=None):
             for name in released:
                 params[name] = bits_young[name] * np.log(2)
                 params[f"{name}_x_old"] = (bits_old[name] - bits_young[name]) * np.log(2)
-            if knowledge != config.BASE_KNOWLEDGE:
+            if knowledge != config.TWIN_KNOWLEDGE:
                 for name, value in (rich_bits or {}).items():
                     if name in params:
                         params[name] = value * np.log(2)

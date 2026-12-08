@@ -22,10 +22,6 @@ import pandas as pd
 
 from twinprior import config, features, models, nhanes, survey
 
-BASE = config.BASE_KNOWLEDGE
-RICH = config.BASE_KNOWLEDGE + config.EXTRA_KNOWLEDGE
-KNOWLEDGE_SETS = (BASE, RICH)
-
 # Columns of the synthetic population, in order.
 COLUMNS = ("person_id", "age", "sex", "income_group", "bp_pills",
            "diabetes", "bmi_over_30", "high_bp", "high_chol")
@@ -57,12 +53,12 @@ PREVALENCES = (
 
 def analysis_sample(frame):
     """The common complete-case sample of the analysis (docs/method.md §1)."""
-    return models.common_sample(frame, KNOWLEDGE_SETS, config.INDICATORS)
+    return models.common_sample(frame, config.KNOWLEDGE_SETS, config.INDICATORS)
 
 
 def _cell_dummies(frame):
     """Constant and the 9 age x sex cell dummies, as in every analysis model."""
-    X, _ = features.design_matrix(frame[["age", "sex"]], BASE, ())
+    X, _ = features.design_matrix(frame[["age", "sex"]], config.TWIN_KNOWLEDGE, ())
     return X
 
 
@@ -225,15 +221,16 @@ def check(frame, population):
     statistic, nhanes, ci_low, ci_high, synthetic, inside.
     """
     sample = analysis_sample(frame)
-    rich, _ = features.design_matrix(sample, RICH, ())
+    rich, _ = features.design_matrix(sample, config.RICH_KNOWLEDGE, ())
     cells = _cell_dummies(sample)
     full = _statistics(sample, rich, cells, sample["weight"].to_numpy(dtype=float))
     replicates = [_statistics(sample, rich, cells, w) for w in survey.fay_brr_weights(sample)]
     df = survey.design_df(sample)
 
     synthetic = population.reset_index(drop=True)
-    synth_stats = _statistics(synthetic, features.design_matrix(synthetic, RICH, ())[0],
-                              _cell_dummies(synthetic), np.ones(len(synthetic)))
+    synth_rich, _ = features.design_matrix(synthetic, config.RICH_KNOWLEDGE, ())
+    synth_stats = _statistics(synthetic, synth_rich, _cell_dummies(synthetic),
+                              np.ones(len(synthetic)))
 
     rows = []
     for name, estimate in full.items():
