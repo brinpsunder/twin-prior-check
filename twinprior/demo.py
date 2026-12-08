@@ -117,15 +117,15 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     people = bank.model(leakage.TWIN, ()).n
     _tell(f"{len(bank.models)} models ({people:,} people): for each of the "
           f"{len(bank.models) // 2} sets of shared indicators, a twin model (knows age and sex) "
-          "and a rich model (also income and pills).")
+          "and a rich model (also income and blood-pressure pills).")
 
     _step(3, "Pick one patient")
     person_id, patient = pick_patient(population)
     sex = "woman" if patient["sex"] == 1 else "man"
     band = twin.age_band(patient["age"])
     values = ", ".join(f"{name} = {patient[name]}" for name in config.INDICATORS)
-    _tell(f"Rule: the first aged {AGE_LOW}-{AGE_HIGH} with {INCOME} income and pills; not a "
-          "typical case.")
+    _tell(f"Rule: the first aged {AGE_LOW}-{AGE_HIGH} with {INCOME} income and blood-pressure "
+          "pills; not typical.")
     _tell(f"{person_id}: {sex}, aged {band[0]}-{band[1]}; {values} (fictional)")
     _tell(f"high_bp: measured at or above {config.SYSTOLIC_CUTOFF:g}/"
           f"{config.DIASTOLIC_CUTOFF:g} mmHg at the exam; pills can keep it at 0.")
