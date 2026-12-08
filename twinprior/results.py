@@ -1,0 +1,533 @@
+"""Main estimates on NHANES 2021-2023: python -m twinprior results.
+
+Definition: docs/method.md §1, §3, §4, §5
+
+Steps: download NHANES if needed, build the common complete-case sample
+(§1), fit the model bank once on the full weights, run the twin's filter
+and the split of §3 for every person at each limit, and summarise them with
+weighted shares and quantiles. 95% CIs come from Fay BRR (§4): in each
+replicate only the rich models are refitted; the twin's decisions (S, REP,
+rep and P(D | a)) stay as fitted on the full weights.
+
+Only aggregate numbers are written: no per-person value and no SEQN.
+"""
+import itertools
+import json
+import math
+import platform
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import scipy
+import scipy.stats
+import statsmodels
+
+from twinprior import budget, config, features, leakage, models, nhanes, survey, text
+
+TWIN, RICH = leakage.TWIN, leakage.RICH
+KNOWLEDGE_SETS = (TWIN, RICH)
+SUBSETS = models.subsets(config.INDICATORS)
+LIMITS = (0.5, 1.0, 2.0)          # §2: strict, default, loose
+RHO = 0.5                         # §4: Fay's rho
+LN2 = math.log(2)
+
+# §1: expected size of the common sample on the real data.
+EXPECTED_N = 4607
+EXPECTED_CASES = 755
+
+# §5: the decision is on Q95(Δ) at B = 1 against 1 bit. Q95(KNOW) >= 1 bit
+# is the same as a share KNOW >= 1 of at least 5%.
+DECISION_LIMIT = 1.0
+DECISION_BITS = 1.0
+DECISION_SHARE = 0.05
+
+# The parts of leakage.decompose used here.
+PARTS = ("know", "rel", "tot", "rep", "REP", "delta", "delta_abs", "part_b", "slack",
+         "bound_rich")
+
+# Statistic name -> label. Names starting with "share_" or "withheld_" are
+# proportions (CI on the logit scale, §4); the others are in bits.
+LABELS = {
+    "delta_q50": "Gap Δ = TOT − REP, median (bits)",
+    "delta_q95": "Gap Δ, 95th percentile (bits)",
+    "share_delta_ge_1": "Share with Δ ≥ 1 bit",
+    "delta_abs_q50": "Two-sided gap |TOT| − REP, median (bits)",
+    "delta_abs_q95": "Two-sided gap |TOT| − REP, 95th percentile (bits)",
+    "know_q50": "KNOW, median (bits)",
+    "know_q95": "KNOW, 95th percentile (bits)",
+    "know_abs_q50": "|KNOW|, median (bits)",
+    "know_abs_q95": "|KNOW|, 95th percentile (bits)",
+    "share_know_ge_1": "Share with KNOW ≥ 1 bit",
+    "part_b_q50": "Part (b) REL − rep, median (bits)",
+    "part_b_q95": "Part (b) REL − rep, 95th percentile (bits)",
+    "slack_q50": "Bound slack rep − REP, median (bits)",
+    "slack_q95": "Bound slack rep − REP, 95th percentile (bits)",
+    "bound_gap_q50": "Bound gap ε_AZ − ε_A, median (bits)",
+    "bound_gap_q95": "Bound gap ε_AZ − ε_A, 95th percentile (bits)",
+    "share_bound_rich_over_limit": "Share with ε_AZ > B",
+    "withheld_overall": "Release decisions withheld, all indicators",
+    **{f"withheld_{name}": f"Withheld: {name}" for name in config.INDICATORS},
+}
+# These do not depend on the limit: KNOW compares two models with no release.
+KNOW_STATS = ("know_q50", "know_q95", "know_abs_q50", "know_abs_q95", "share_know_ge_1")
+# Headline numbers for the WTMEC2YR sensitivity run (§1).
+SENSITIVITY_STATS = ("delta_q50", "delta_q95", "share_delta_ge_1", "know_q95",
+                     "share_know_ge_1", "withheld_overall")
+
+
+def is_share(name):
+    return name.startswith(("share_", "withheld_"))
+
+
+def _logit(p):
+    return math.log(p) - math.log1p(-p)
+
+
+def _expit(x):
+    return 1.0 / (1.0 + math.exp(-x))
+
+
+# Definition: docs/method.md §2, §3
+def person_parts(bank, sample, limit):
+    """Run the filter and leakage.decompose for every person, one at a time.
+
+    Returns (parts, released, withheld): parts maps each name in PARTS to an
+    array over people; released is the released set of each person; withheld
+    is a (people x indicators) bool array in config.INDICATORS order.
+    """
+    values = {name: [] for name in PARTS}
+    released, withheld = [], []
+    for person in sample.to_dict("records"):
+        decisions = budget.run_filter(bank, person, limit_bits=limit)
+        chosen = budget.released_set(decisions)
+        split = leakage.decompose(bank, person, chosen)
+        for name in PARTS:
+            values[name].append(split[name])
+        released.append(chosen)
+        withheld.append([not d.released for d in decisions])
+    parts = {name: np.array(v, dtype=float) for name, v in values.items()}
+    return parts, released, np.array(withheld, dtype=bool)
+
+
+def subset_index(released):
+    """Position of each person's released set in SUBSETS."""
+    return np.array([SUBSETS.index(features.released_key(s)) for s in released])
+
+
+def design_matrices(sample):
+    """Design matrices for every model of the bank, for all people at once.
+
+    For each (knowledge, S): the matrix with each person's own values of S
+    (this is also the matrix the model is fitted on), and one matrix per
+    possible value r_S, with every person given r_S (for the bounds of §2).
+    """
+    people = sample[["age", "sex", "income_group", "bp_pills", *config.INDICATORS]]
+    mats = {}
+    for knowledge in KNOWLEDGE_SETS:
+        for subset in SUBSETS:
+            own = features.design_matrix(people, knowledge, subset)[0].to_numpy()
+            fixed = []
+            for values in itertools.product((0.0, 1.0), repeat=len(subset)):
+                given = people.assign(**dict(zip(subset, values)))
+                fixed.append(features.design_matrix(given, knowledge, subset)[0].to_numpy())
+            mats[models.ModelBank.key(knowledge, subset)] = (own, fixed)
+    return mats
+
+
+# Definition: docs/method.md §2, §3
+def vector_parts(bank, mats, index):
+    """The values of leakage.decompose for all people at once.
+
+    index: each person's released set as a position in SUBSETS (fixed by
+    the twin's filter). Uses matrix products instead of one person at a time;
+    the results equal person_parts up to rounding.
+    """
+    def lo(knowledge, subset, X):
+        return X @ bank.model(knowledge, subset).params
+
+    lo_a = lo(TWIN, (), mats[models.ModelBank.key(TWIN, ())][0])
+    lo_az = lo(RICH, (), mats[models.ModelBank.key(RICH, ())][0])
+    lo_ar, lo_azr = np.empty(len(index)), np.empty(len(index))
+    REP, bound_rich = np.zeros(len(index)), np.zeros(len(index))
+    for position, subset in enumerate(SUBSETS):
+        rows = index == position
+        if not rows.any():
+            continue
+        for knowledge, own_lo, worst, lo_0 in ((TWIN, lo_ar, REP, lo_a),
+                                              (RICH, lo_azr, bound_rich, lo_az)):
+            own, fixed = mats[models.ModelBank.key(knowledge, subset)]
+            own_lo[rows] = lo(knowledge, subset, own[rows])
+            for X in fixed:
+                gap = np.abs(lo(knowledge, subset, X[rows]) - lo_0[rows]) / LN2
+                worst[rows] = np.maximum(worst[rows], gap)
+    know = (lo_az - lo_a) / LN2
+    rel = (lo_azr - lo_az) / LN2
+    rep = (lo_ar - lo_a) / LN2
+    tot = know + rel
+    return {"know": know, "rel": rel, "tot": tot, "rep": rep, "REP": REP,
+            "delta": tot - REP, "delta_abs": np.abs(tot) - REP, "part_b": rel - rep,
+            "slack": rep - REP, "bound_rich": bound_rich}
+
+
+# Definition: docs/method.md §4
+def refit_rich(bank, mats, y, weight):
+    """A bank with the twin models of bank and the rich models refitted with weight."""
+    fitted = dict(bank.models)
+    for subset in SUBSETS:
+        key = models.ModelBank.key(RICH, subset)
+        params = survey.fit_logit(mats[key][0], y, weight)
+        fitted[key] = models.LogitModel(bank.models[key].columns, params, n=len(y))
+    return models.ModelBank(fitted, bank.outcome)
+
+
+# Definition: docs/method.md §5
+def statistics(parts, withheld, weight, limit):
+    """Weighted statistics of one limit; see LABELS."""
+    def q(x, level):
+        return survey.weighted_quantile(x, weight, level)
+
+    def share(x):
+        return float(np.average(np.asarray(x, dtype=float), weights=weight))
+
+    know, delta, delta_abs = parts["know"], parts["delta"], parts["delta_abs"]
+    bound_gap = parts["bound_rich"] - parts["REP"]
+    stats = {
+        "delta_q50": q(delta, 0.5), "delta_q95": q(delta, 0.95),
+        "share_delta_ge_1": share(delta >= 1),
+        "delta_abs_q50": q(delta_abs, 0.5), "delta_abs_q95": q(delta_abs, 0.95),
+        "know_q50": q(know, 0.5), "know_q95": q(know, 0.95),
+        "know_abs_q50": q(np.abs(know), 0.5), "know_abs_q95": q(np.abs(know), 0.95),
+        "share_know_ge_1": share(know >= 1),
+        "part_b_q50": q(parts["part_b"], 0.5), "part_b_q95": q(parts["part_b"], 0.95),
+        "slack_q50": q(parts["slack"], 0.5), "slack_q95": q(parts["slack"], 0.95),
+        "bound_gap_q50": q(bound_gap, 0.5), "bound_gap_q95": q(bound_gap, 0.95),
+        "share_bound_rich_over_limit": share(parts["bound_rich"] > limit),
+        # each person makes one decision per indicator
+        "withheld_overall": share(withheld.mean(axis=1)),
+    }
+    for column, name in enumerate(config.INDICATORS):
+        stats[f"withheld_{name}"] = share(withheld[:, column])
+    return stats
+
+
+# Definition: docs/method.md §4
+def interval(full, replicates, df, proportion):
+    """Estimate with Fay BRR standard error and 95% CI as a dict.
+
+    Proportions use the logit scale. If a proportion is 0 or 1 in the full
+    sample or a replicate, the logit is not finite; the CI is then taken on
+    the raw scale and clipped to [0, 1], and scale says so.
+    """
+    values = [full, *replicates]
+    if proportion and all(0 < v < 1 for v in values):
+        se, low, high = survey.brr_ci([_logit(v) for v in replicates], _logit(full), RHO, df=df)
+        low, high, scale = _expit(low), _expit(high), "logit"
+    else:
+        se, low, high = survey.brr_ci(replicates, full, RHO, df=df)
+        scale = "bits"
+        if proportion:
+            low, high, scale = max(0.0, low), min(1.0, high), "raw (0 or 1 reached)"
+    return {"estimate": float(full), "ci_low": float(low), "ci_high": float(high),
+            "se": float(se), "scale": scale}
+
+
+def with_factor(entry):
+    """Add F = 2^x of a gap in bits, converted after the CI (§4)."""
+    entry["factor"] = {key: 2.0 ** entry[key] for key in ("estimate", "ci_low", "ci_high")}
+    return entry
+
+
+# Definition: docs/method.md §5
+def decide(lower, upper, threshold):
+    """supported if lower >= threshold, refuted if upper < threshold, else inconclusive."""
+    if lower >= threshold:
+        return "supported"
+    if upper < threshold:
+        return "refuted"
+    return "inconclusive"
+
+
+def analyse(frame, limits=LIMITS, sensitivity=True):
+    """All estimates and CIs for an analysis frame (nhanes.build_frame).
+
+    Returns a dict of aggregate numbers only.
+    """
+    sample = models.common_sample(frame, KNOWLEDGE_SETS, config.INDICATORS).reset_index(drop=True)
+    y = sample["diabetes"].to_numpy(dtype=float)
+    weight = sample["weight"].to_numpy(dtype=float)
+    df = survey.design_df(sample)
+    bank = models.fit_bank(sample, KNOWLEDGE_SETS, config.INDICATORS)
+    mats = design_matrices(sample)
+    replicate_weights = survey.fay_brr_weights(sample, RHO)
+    replicate_banks = [refit_rich(bank, mats, y, w) for w in replicate_weights]
+
+    prevalence = interval(float(np.average(y, weights=weight)),
+                          [float(np.average(y, weights=w)) for w in replicate_weights],
+                          df, proportion=True)
+    result = {
+        "sample": {"n": int(len(sample)), "cases": int(y.sum()),
+                   "prevalence_diabetes": prevalence},
+        "design": {"replicates": len(replicate_weights), "rho": RHO, "df": df,
+                   "t": float(scipy.stats.t.ppf(0.975, df))},
+        "limits": {},
+    }
+    for limit in limits:
+        parts, released, withheld = person_parts(bank, sample, limit)
+        index = subset_index(released)
+        fast = vector_parts(bank, mats, index)
+        for name in PARTS:
+            if not np.allclose(fast[name], parts[name], rtol=0, atol=1e-9):
+                raise RuntimeError(f"vectorised {name} differs from leakage.decompose")
+        full = statistics(parts, withheld, weight, limit)
+        replicates = [statistics(vector_parts(b, mats, index), withheld, w, limit)
+                      for b, w in zip(replicate_banks, replicate_weights)]
+        stats = {}
+        for name, value in full.items():
+            stats[name] = interval(value, [r[name] for r in replicates], df, is_share(name))
+            if name in ("delta_q50", "delta_q95"):
+                with_factor(stats[name])
+        result["limits"][f"{limit:g}"] = stats
+
+    result["decision"] = decisions(result["limits"][f"{DECISION_LIMIT:g}"])
+    if sensitivity and "weight_mec" in sample:
+        result["sensitivity_wtmec2yr"] = sensitivity_run(sample)
+    return result
+
+
+def decisions(stats):
+    """§5 decision on Q95(Δ) and the two secondary lines on KNOW."""
+    primary = stats["delta_q95"]
+    know = stats["know_q95"]
+    share = stats["share_know_ge_1"]
+    return {
+        "primary": {"statistic": "delta_q95", "limit": DECISION_LIMIT,
+                    "threshold": DECISION_BITS,
+                    "result": decide(primary["ci_low"], primary["ci_high"], DECISION_BITS)},
+        "secondary_know_q95": {"statistic": "know_q95", "limit": DECISION_LIMIT,
+                               "threshold": DECISION_BITS,
+                               "result": decide(know["ci_low"], know["ci_high"],
+                                                DECISION_BITS)},
+        "secondary_share_know_ge_1": {"statistic": "share_know_ge_1",
+                                      "limit": DECISION_LIMIT, "threshold": DECISION_SHARE,
+                                      "result": decide(share["ci_low"], share["ci_high"],
+                                                       DECISION_SHARE)},
+    }
+
+
+def sensitivity_run(sample):
+    """Point estimates at B = 1 with the exam weight WTMEC2YR (§1), same people."""
+    weight = sample["weight_mec"].to_numpy(dtype=float)
+    bank = models.fit_bank(sample, KNOWLEDGE_SETS, config.INDICATORS, weight_col="weight_mec")
+    parts, _, withheld = person_parts(bank, sample, DECISION_LIMIT)
+    stats = statistics(parts, withheld, weight, DECISION_LIMIT)
+    out = {name: float(stats[name]) for name in SENSITIVITY_STATS}
+    out["prevalence_diabetes"] = float(np.average(sample["diabetes"], weights=weight))
+    out["limit"] = DECISION_LIMIT
+    return out
+
+
+def _rounded(value):
+    """Round floats to 6 decimals so the file is stable across runs."""
+    if isinstance(value, float):
+        return round(value, 6)
+    if isinstance(value, dict):
+        return {k: _rounded(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_rounded(v) for v in value]
+    return value
+
+
+def software():
+    return {"python": platform.python_version(), "numpy": np.__version__,
+            "pandas": pd.__version__, "scipy": scipy.__version__,
+            "statsmodels": statsmodels.__version__}
+
+
+# Text output ---------------------------------------------------------------
+
+def _bits(value):
+    return f"{value:.2f}"
+
+
+def _pct(value):
+    return f"{100 * value:.1f}%"
+
+
+def _show(name, entry):
+    """(estimate, CI) as text, in % for shares and bits (with factor) otherwise."""
+    if is_share(name):
+        return _pct(entry["estimate"]), f"{_pct(entry['ci_low'])} to {_pct(entry['ci_high'])}"
+    estimate, ci = _bits(entry["estimate"]), f"{_bits(entry['ci_low'])} to {_bits(entry['ci_high'])}"
+    if "factor" in entry:
+        f = entry["factor"]
+        estimate += f" (×{f['estimate']:.2f})"
+        ci += f" (×{f['ci_low']:.2f} to ×{f['ci_high']:.2f})"
+    return estimate, ci
+
+
+def decision_lines(result):
+    """The §5 decision and the two secondary lines, as sentences."""
+    stats = result["limits"][f"{DECISION_LIMIT:g}"]
+    d = result["decision"]
+    q95, know, share = stats["delta_q95"], stats["know_q95"], stats["share_know_ge_1"]
+    return [
+        f"Decision (§5, B = 1, Q95 of Δ against 1 bit): {d['primary']['result']}. "
+        f"Q95(Δ) = {_bits(q95['estimate'])} bits, 95% CI {_bits(q95['ci_low'])} to "
+        f"{_bits(q95['ci_high'])}.",
+        f"Secondary, not the §5 decision: extra knowledge alone exceeds the whole default "
+        f"limit for at least 5% of adults (Q95(KNOW) against 1 bit): "
+        f"{d['secondary_know_q95']['result']}. Q95(KNOW) = {_bits(know['estimate'])} bits, "
+        f"95% CI {_bits(know['ci_low'])} to {_bits(know['ci_high'])}.",
+        f"Secondary, same claim as a share (KNOW ≥ 1 bit against 5%): "
+        f"{d['secondary_share_know_ge_1']['result']}. Share = {_pct(share['estimate'])}, "
+        f"95% CI {_pct(share['ci_low'])} to {_pct(share['ci_high'])}.",
+    ]
+
+
+def _cell(label):
+    """A label for a Markdown table cell (| would end the cell)."""
+    return label.replace("|", "\\|")
+
+
+def _table(stats, names):
+    lines = ["| Statistic | Estimate | 95% CI |", "|---|---|---|"]
+    for name in names:
+        estimate, ci = _show(name, stats[name])
+        lines.append(f"| {_cell(LABELS[name])} | {estimate} | {ci} |")
+    return lines
+
+
+def markdown(result):
+    """results.md: short, plain English, aggregate numbers only."""
+    sample = result["sample"]
+    prev = sample["prevalence_diabetes"]
+    lines = [
+        "# Results",
+        "",
+        "Produced by `make results` (`python -m twinprior results`); definitions in "
+        "[docs/method.md](../docs/method.md). All numbers are population-level and "
+        "model-based, for US civilian non-institutionalised adults aged 20 and over, "
+        "NHANES 2021–2023, complete cases (§1). They are weighted with WTPH2YR; 95% CIs "
+        "use Fay BRR with 16 replicates and 15 degrees of freedom (§4). Bits are log2 odds; "
+        "×F is the factor 2^bits on the odds. The twin is fitted once; in each replicate "
+        "only the rich models are refitted. A share that is 0% or 100% in the full sample "
+        "or in a replicate has no logit, so its CI is on the raw scale, clipped to 0–100% "
+        "(scale \"raw\" in results.json).",
+        "",
+        f"Common sample: {sample['n']:,} adults, {sample['cases']:,} with diabetes; weighted "
+        f"diabetes prevalence {_pct(prev['estimate'])} (95% CI {_pct(prev['ci_low'])} to "
+        f"{_pct(prev['ci_high'])}).",
+        "",
+        "An exploratory run was made while the definitions in docs/method.md were being set.",
+        "",
+        "## Decision",
+        "",
+    ]
+    for line in decision_lines(result):
+        lines += [f"- {line}"]
+    one = result["limits"][f"{DECISION_LIMIT:g}"]
+    lines += ["", "## Extra knowledge alone (same at every limit)", ""]
+    lines += _table(one, KNOW_STATS)
+    for limit, stats in result["limits"].items():
+        names = [name for name in LABELS if name not in KNOW_STATS]
+        lines += ["", f"## Limit B = {text.bits(float(limit))}", ""]
+        lines += _table(stats, names)
+    sens = result.get("sensitivity_wtmec2yr")
+    if sens:
+        lines += ["", "## Sensitivity: exam weight WTMEC2YR (B = 1, point estimates)", "",
+                  "Same people; all models refitted with WTMEC2YR (§1).", "",
+                  "| Statistic | Estimate |", "|---|---|"]
+        for name in SENSITIVITY_STATS:
+            value = _pct(sens[name]) if is_share(name) else _bits(sens[name])
+            lines.append(f"| {_cell(LABELS[name])} | {value} |")
+        lines.append(f"| Weighted diabetes prevalence | {_pct(sens['prevalence_diabetes'])} |")
+    return "\n".join(lines) + "\n"
+
+
+def summary(result):
+    """Compact terminal summary (at most 40 lines of at most text.WIDTH characters)."""
+    sample = result["sample"]
+    prev = sample["prevalence_diabetes"]
+    ok = (sample["n"], sample["cases"]) == (EXPECTED_N, EXPECTED_CASES)
+    lines = [
+        f"Common sample: n = {sample['n']:,}, {sample['cases']:,} with diabetes "
+        f"({'as expected' if ok else f'expected {EXPECTED_N:,} and {EXPECTED_CASES:,}'}).",
+        f"Weighted diabetes prevalence {_pct(prev['estimate'])} "
+        f"(95% CI {_pct(prev['ci_low'])} to {_pct(prev['ci_high'])}).",
+        "",
+        f"{'B':>4}  {'Q50 Δ':>6}  {'Q95 Δ (95% CI)':<20} {'F95':>5}  "
+        f"{'Δ ≥ 1 (95% CI)':<21} {'withheld':>8}",
+    ]
+    for limit, stats in result["limits"].items():
+        q95, share = stats["delta_q95"], stats["share_delta_ge_1"]
+        lines.append(
+            f"{limit:>4}  {_bits(stats['delta_q50']['estimate']):>6}  "
+            f"{_bits(q95['estimate']) + ' (' + _bits(q95['ci_low']) + ' to ' + _bits(q95['ci_high']) + ')':<20} "
+            f"{q95['factor']['estimate']:>5.2f}  "
+            f"{_pct(share['estimate']) + ' (' + _pct(share['ci_low']) + ' to ' + _pct(share['ci_high']) + ')':<21} "
+            f"{_pct(stats['withheld_overall']['estimate']):>8}")
+    one = result["limits"][f"{DECISION_LIMIT:g}"]
+    know, share = one["know_q95"], one["share_know_ge_1"]
+    lines += [
+        "",
+        f"KNOW (any limit): Q95 {_bits(know['estimate'])} bits ({_bits(know['ci_low'])} to "
+        f"{_bits(know['ci_high'])}), share ≥ 1 bit {_pct(share['estimate'])} "
+        f"({_pct(share['ci_low'])} to {_pct(share['ci_high'])}).",
+        "",
+    ]
+    for line in decision_lines(result):
+        lines += text.wrap(line)
+    sens = result.get("sensitivity_wtmec2yr")
+    if sens:
+        lines += [""] + text.wrap(
+            f"Sensitivity, WTMEC2YR at B = 1: Q95(Δ) {_bits(sens['delta_q95'])} bits, "
+            f"share Δ ≥ 1 {_pct(sens['share_delta_ge_1'])}, share KNOW ≥ 1 "
+            f"{_pct(sens['share_know_ge_1'])}, withheld {_pct(sens['withheld_overall'])}.")
+    return lines
+
+
+def _shown(path):
+    """path relative to the working directory if it lies below it, else absolute."""
+    path = Path(path).resolve()
+    try:
+        return str(path.relative_to(Path.cwd().resolve()))
+    except ValueError:
+        return str(path)
+
+
+def write(result, out_dir, manifest):
+    """Write results.json and results.md into out_dir; return their paths."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    data = {
+        "population": "US civilian non-institutionalised adults aged 20+, NHANES "
+                      "2021-2023, complete cases (docs/method.md §1)",
+        "weight": "WTPH2YR",
+        "note": "An exploratory run was made while the definitions were being set "
+                "(docs/method.md §5).",
+        **result,
+        "nhanes_files": manifest.to_dict("records"),
+        "software": software(),
+    }
+    json_path, md_path = out_dir / "results.json", out_dir / "results.md"
+    json_path.write_text(json.dumps(_rounded(data), indent=1, ensure_ascii=False) + "\n",
+                         encoding="utf-8")
+    md_path.write_text(markdown(result), encoding="utf-8")
+    return json_path, md_path
+
+
+def main(raw_dir=config.RAW_DIR, out_dir=config.RESULTS_DIR, limits=LIMITS):
+    """Download NHANES if needed, estimate, write the results and print a summary."""
+    start = time.monotonic()
+    nhanes.download(raw_dir=raw_dir)
+    frame = nhanes.build_frame(nhanes.load_raw(raw_dir))
+    result = analyse(frame, limits)
+    json_path, md_path = write(result, out_dir, nhanes.file_manifest(raw_dir))
+    for line in summary(result):
+        print(line)
+    folder = _shown(json_path.parent)
+    print(f"Written to {folder}/{json_path.name} and {md_path.name} "
+          f"in {time.monotonic() - start:.0f} s.")
+    return 0
