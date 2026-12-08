@@ -59,4 +59,4 @@ If a downloaded NHANES file differs from the one recorded in `results/results.js
 
 ## Licence
 
-Apache License 2.0, see [LICENSE](LICENSE).
+Code: Apache License 2.0 ([LICENSE](LICENSE)). Synthetic data in `data/synthetic/`: CC0 1.0. Results in `results/` and the documentation (this README and `docs/`): CC BY 4.0. The licence texts are in [LICENSES/](LICENSES), and [REUSE.toml](REUSE.toml) says which one applies to each file.

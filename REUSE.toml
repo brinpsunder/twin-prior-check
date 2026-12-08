@@ -1,0 +1,18 @@
+# Licences per path (https://reuse.software). When several entries match a
+# file, the last one applies.
+version = 1
+
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 twin-prior-check contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["README.md", "docs/**", "results/**"]
+SPDX-FileCopyrightText = "2026 twin-prior-check contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = "data/synthetic/**"
+SPDX-FileCopyrightText = "2026 twin-prior-check contributors"
+SPDX-License-Identifier = "CC0-1.0"
