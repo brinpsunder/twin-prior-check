@@ -2,11 +2,13 @@
 
 A health twin can tell a patient how much a data recipient could at most learn about them, for example whether they have diabetes. That number assumes the recipient knows only age and sex. This project measures how far the number is off when the recipient knows more, such as income and whether the patient takes blood-pressure pills, and gives the patient a tool to recompute and correct it.
 
-Status: work in progress.
+Status: research prototype, not a clinical tool. The method is fixed in [docs/method.md](docs/method.md); the main results were computed on 8 December 2026 ([results/results.md](results/results.md)).
+
+The patient does not have to trust the twin: `verify` recomputes every reported bound from the twin's log alone and detects edits through a hash chain, and `correct` recomputes the number when the patient adds what a recipient already knows.
 
 ## Quick start
 
-Needs Python 3 (tested with 3.14) and `make`. The first `make` command creates a virtual environment in `.venv` and installs `requirements.txt`.
+Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4) and `make`. If `python3` is older, run for example `make test PYTHON=python3.12`. The first `make` command creates a virtual environment in `.venv` and installs `requirements.txt`.
 
 - `make test` runs the tests (no download).
 - `make demo` runs a short walkthrough on the synthetic population in `data/synthetic/` (no download, a few seconds). It writes to `out/demo/`. On one machine the output is the same on every run; fitted numbers, and so the hashes, may differ slightly across platforms. You will see:
@@ -30,6 +32,11 @@ python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
 ## Results
 
 `make results` (or `python -m twinprior results`) downloads the seven NHANES 2021–2023 files (about 6 MB) from the CDC into `data/raw/` if they are not there yet, fits the models, computes every estimate with its 95% confidence interval and writes `results/results.json` and `results/results.md`. It takes about 10 seconds after the download. The results, the decision of `docs/method.md` §5 and how to read them are in [results/results.md](results/results.md).
+
+Main result at the default limit (1 bit, odds may at most double), US adults 2021–2023:
+
+- After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for 5% of adults the real odds are at least twice what the twin reported.
+- Income and pills alone move a recipient's odds by at least 1 bit, more than the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
 
 If a downloaded NHANES file differs from the one recorded in `results/results.json`, `make results` prints a warning. The `software` block in `results/results.json` records the Python and library versions and will differ on other versions.
 
