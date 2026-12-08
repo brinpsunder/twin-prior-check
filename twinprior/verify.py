@@ -6,8 +6,11 @@ verify reads only the log and never calls twin.py. It rebuilds the twin
 models from the parameters in the setup record, replays the release filter
 with the same function the twin uses (budget.run_filter) and compares every
 logged decision, bound, cost and amount spent with the replay. So it catches
-an edited or inconsistent log, but not an error in the bound formula itself. Fail closed: a record that
-cannot be checked is a problem, and an empty log is never OK.
+an edited or inconsistent log, but not an error in the bound formula itself.
+It does not check that the logged twin models are honest (correct compares
+them with an independent model bank), and it cannot see a release that was
+never logged. Fail closed: a record that cannot be checked is a problem, and
+an empty log is never OK.
 """
 import math
 from dataclasses import dataclass, field

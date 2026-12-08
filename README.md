@@ -4,7 +4,7 @@ A health twin can tell a patient how much a data recipient could at most learn a
 
 Status: research prototype, not a clinical tool. The method is fixed in [docs/method.md](docs/method.md); the main results were computed on 8 December 2026 ([results/results.md](results/results.md)).
 
-The patient does not have to trust the twin: `verify` recomputes every reported bound from the twin's log alone and detects edits through a hash chain, and `correct` recomputes the number when the patient adds what a recipient already knows.
+`verify` checks the twin's arithmetic and the log's integrity: from the log alone it recomputes every decision, bound, cost and amount spent, and it checks the hash chain, which with a head hash the patient kept also catches removed or rewritten records. It does not check whether the twin models written in the log are honest: `correct` compares them with a model bank the patient supplies, so the trust moves to whoever supplies that bank. Neither can see a release that was never logged. `correct` then recomputes the number when the patient adds what a recipient already knows.
 
 ## Quick start
 
