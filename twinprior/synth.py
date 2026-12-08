@@ -25,7 +25,6 @@ from twinprior import config, features, models, nhanes, survey
 BASE = config.BASE_KNOWLEDGE
 RICH = config.BASE_KNOWLEDGE + config.EXTRA_KNOWLEDGE
 KNOWLEDGE_SETS = (BASE, RICH)
-INCOME_GROUPS = ("low", "middle", "high")
 
 # Columns of the synthetic population, in order.
 COLUMNS = ("person_id", "age", "sex", "income_group", "bp_pills",
@@ -107,12 +106,13 @@ def fit(frame):
     cell_names = [features._cell(a, s) for a, s in zip(sample["age"], sample["sex"])]
     income = pd.DataFrame({"cell": cell_names, "group": sample["income_group"].to_numpy(),
                            "weight": weight})
+    groups = list(config.INCOME_GROUPS)
     totals = (income.groupby(["cell", "group"])["weight"].sum().unstack(fill_value=0.0)
-              .reindex(index=features.CELLS, columns=list(INCOME_GROUPS), fill_value=0.0))
+              .reindex(index=features.CELLS, columns=groups, fill_value=0.0))
     if (totals.sum(axis=1) <= 0).any():
         raise ValueError("every age x sex cell needs at least one person")
     shares = totals.div(totals.sum(axis=1), axis=0)
-    income_given_cell = {cell: {group: float(shares.loc[cell, group]) for group in INCOME_GROUPS}
+    income_given_cell = {cell: {group: float(shares.loc[cell, group]) for group in groups}
                          for cell in features.CELLS}
 
     # Steps 3-7: weighted logits.
@@ -152,10 +152,11 @@ def draw(params, n=config.SYNTH_N, seed=config.SYNTH_SEED):
 
     # Step 2
     cell_names = [features._cell(a, s) for a, s in zip(frame["age"], frame["sex"])]
-    cumulative = np.array([[params["income_given_cell"][cell][group] for group in INCOME_GROUPS]
+    groups = config.INCOME_GROUPS
+    cumulative = np.array([[params["income_given_cell"][cell][group] for group in groups]
                            for cell in cell_names]).cumsum(axis=1)
     index = (rng.random(n)[:, None] >= cumulative[:, :-1]).sum(axis=1)
-    frame["income_group"] = pd.Series(np.array(INCOME_GROUPS, dtype=object)[index], dtype=object)
+    frame["income_group"] = pd.Series(np.array(groups, dtype=object)[index], dtype=object)
 
     # Steps 3-7
     cells = _cell_dummies(frame)

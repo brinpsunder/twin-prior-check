@@ -32,6 +32,7 @@ DIASTOLIC_CUTOFF = 90.0      # mean of BPXODI1-3 (mmHg) at or above: high_bp = 1
 CHOL_CUTOFF = 240.0          # LBXTC (mg/dL) at or above: high_chol = 1
 INCOME_LOW = 1.3             # INDFMPIR below this: income_group "low"
 INCOME_HIGH = 3.5            # INDFMPIR at or above this: income_group "high"
+INCOME_GROUPS = ("low", "middle", "high")
 
 # Definition: docs/method.md
 # Age bands (years, inclusive) crossed with sex give 10 age x sex cells.

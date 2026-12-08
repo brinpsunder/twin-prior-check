@@ -9,9 +9,7 @@ is computed from a log that does not check out.
 """
 import json
 
-from twinprior import leakage, ledger, models, text, verify
-
-INCOME_GROUPS = ("low", "middle", "high")
+from twinprior import config, leakage, ledger, models, text, verify
 
 
 def load_bank(path):
@@ -44,8 +42,8 @@ def correct(path, bank, income, pills, recipients=None, head=None, limit=None):
     patient's own chance of having diabetes.
     Raises ValueError for bad input or a log that does not verify.
     """
-    if income not in INCOME_GROUPS:
-        raise ValueError(f"income must be one of {INCOME_GROUPS}, got {income!r}")
+    if income not in config.INCOME_GROUPS:
+        raise ValueError(f"income must be one of {config.INCOME_GROUPS}, got {income!r}")
     if isinstance(pills, bool) or pills not in (0, 1):
         raise ValueError(f"pills must be 0 or 1, got {pills!r}")
     records = ledger.read(path)

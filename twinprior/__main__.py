@@ -24,12 +24,12 @@ def run_correct(argv):
 
     --head and --limit are passed to verify, with the same meaning as there.
     """
-    from twinprior import correct
+    from twinprior import config, correct
 
     parser = argparse.ArgumentParser(prog="twinprior correct")
     parser.add_argument("log", help="the twin's log file (JSON Lines)")
     parser.add_argument("--recipient", help="one recipient (default: all in the log)")
-    parser.add_argument("--income", required=True, choices=correct.INCOME_GROUPS)
+    parser.add_argument("--income", required=True, choices=config.INCOME_GROUPS)
     parser.add_argument("--pills", required=True, type=int, choices=(0, 1))
     parser.add_argument("--models", required=True,
                         help="JSON model bank with twin and rich models (ModelBank.to_dict)")
