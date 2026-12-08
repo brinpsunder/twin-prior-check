@@ -37,7 +37,7 @@ def correct(path, bank, income, pills, recipients=None, head=None, agreed_limit=
     dicts with the leakage.decompose parts (REP, know, rel, tot, delta,
     factor, rep, part_b, slack, bound_rich) plus the recipient, released
     values, p_twin_max = the largest probability the twin's REP allows from
-    its own P(D | a), and p_real = P(D | a, z, r_S) under the rich model: a
+    its own P(D | a), and p_informed = P(D | a, z, r_S) under the rich model: a
     model estimate of what a recipient who knows this could infer, not the
     patient's own chance of having diabetes.
     Raises ValueError for bad input or a log that does not verify.
@@ -65,7 +65,7 @@ def correct(path, bank, income, pills, recipients=None, head=None, agreed_limit=
         person = {**facts, "income_group": income, "bp_pills": int(pills), **values}
         try:
             parts = leakage.decompose(bank, person, tuple(values))
-            p_real = bank.prob(leakage.RICH, values, person)
+            p_informed = bank.prob(leakage.RICH, values, person)
         except KeyError as error:
             raise ValueError(f"the model bank lacks a rich model ({error})")
         p_cell = bank.prob(leakage.TWIN, {}, facts)
@@ -73,7 +73,7 @@ def correct(path, bank, income, pills, recipients=None, head=None, agreed_limit=
             "recipient": recipient, "values": dict(values), "income": income,
             "pills": int(pills), **parts,
             "p_cell": p_cell, "p_twin_max": leakage.max_probability(p_cell, parts["REP"]),
-            "p_real": p_real,
+            "p_informed": p_informed,
         })
     return rows
 
@@ -82,7 +82,7 @@ def explain(row):
     """One plain-language line for a row of correct()."""
     pills = "takes" if row["pills"] else "does not take"
     known = f"the patient has {row['income']} income and {pills} blood-pressure pills"
-    numbers = (f"model estimate of what it could infer: {row['p_real']:.1%} chance of "
+    numbers = (f"model estimate of what it could infer: {row['p_informed']:.1%} chance of "
                f"diabetes; the twin's bound allows at most {row['p_twin_max']:.1%}")
     if row["factor"] <= 1:
         return (f"{row['recipient']}: under the model, a recipient who knows {known} stays "
@@ -101,7 +101,7 @@ def format_table(rows, width=text.WIDTH):
         lines.append(
             f"{row['recipient']:<14}{row['REP']:>7.2f}{row['know']:>7.2f}{row['rel']:>7.2f}"
             f"{row['tot']:>7.2f}{row['delta']:>7.2f}{row['factor']:>7.2f}"
-            f"{row['bound_rich']:>8.2f}{row['p_twin_max']:>8.1%}{row['p_real']:>8.1%}")
+            f"{row['bound_rich']:>8.2f}{row['p_twin_max']:>8.1%}{row['p_informed']:>8.1%}")
     for row in rows:
         released = ", ".join(f"{k}={v}" for k, v in row["values"].items()) or "nothing"
         lines += text.wrap(f"released to {row['recipient']}: {released}", width)

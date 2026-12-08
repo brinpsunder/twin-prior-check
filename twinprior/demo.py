@@ -198,6 +198,6 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
             "In short (a fictional patient picked so that income and pills matter): the twin "
             f"told the patient the {RECIPIENT}'s estimate could rise to at most "
             f"{row['p_twin_max']:.1%}; if the {RECIPIENT} also knows income and pills, it "
-            f"could estimate {row['p_real']:.1%} under the model.", hang=""):
+            f"could estimate {row['p_informed']:.1%} under the model.", hang=""):
         print(line)
     return 0

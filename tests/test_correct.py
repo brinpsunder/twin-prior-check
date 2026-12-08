@@ -40,7 +40,7 @@ class HandCorrectTest(unittest.TestCase):
         for key, value in expected.items():
             self.assertAlmostEqual(row[key], value, places=12, msg=key)
         self.assertAlmostEqual(row["p_twin_max"], leakage.max_probability(sigmoid(-2), 0.8))
-        self.assertAlmostEqual(row["p_real"], sigmoid(-2 + 2.3 * math.log(2)), places=12)
+        self.assertAlmostEqual(row["p_informed"], sigmoid(-2 + 2.3 * math.log(2)), places=12)
         line = correct.explain(row)
         self.assertIn("insurer: under the model, a recipient who knows the patient has low "
                       "income and takes blood-pressure pills has odds 2.83x the largest odds the twin reported "
@@ -52,7 +52,7 @@ class HandCorrectTest(unittest.TestCase):
         for row in correct.correct(self.path, BANK, "high", 0):
             self.assertAlmostEqual(row["know"], 0.0, places=12)
             self.assertAlmostEqual(row["delta"], 0.0, places=12)
-            self.assertAlmostEqual(row["p_real"], row["p_twin_max"], places=12)
+            self.assertAlmostEqual(row["p_informed"], row["p_twin_max"], places=12)
             self.assertIn("a recipient who knows the patient has high income and does not "
                           "take blood-pressure pills stays within the twin's bound (one-sided",
                           correct.explain(row))
