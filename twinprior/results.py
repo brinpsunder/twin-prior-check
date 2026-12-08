@@ -443,7 +443,9 @@ def markdown(result):
         f"diabetes prevalence {_pct(prev['estimate'])} (95% CI {_pct(prev['ci_low'])} to "
         f"{_pct(prev['ci_high'])}).",
         "",
-        "An exploratory run was made while the definitions in docs/method.md were being set.",
+        "An exploratory run was made while the definitions in docs/method.md were being set. "
+        "The claim and decision rule (§5) have not changed since 4 December 2026; after the "
+        "main run, only the raw-scale interval for shares at 0% or 100% (§4) was added.",
         "",
         "## Decision and also reported",
         "",
@@ -532,7 +534,9 @@ def write(result, out_dir, manifest):
                       "2021-2023, complete cases (docs/method.md §1)",
         "weight": "WTPH2YR",
         "note": "An exploratory run was made while the definitions were being set "
-                "(docs/method.md §5).",
+                "(docs/method.md §5). The claim and decision rule (§5) have not changed "
+                "since 4 December 2026; after the main run, only the raw-scale interval "
+                "for shares at 0% or 100% (§4) was added.",
         "se_note": "se is on the stated scale: logit for scale \"logit\", the "
                    "proportion for scale \"raw\", bits for scale \"bits\".",
         **result,

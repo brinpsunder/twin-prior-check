@@ -4,7 +4,7 @@ Produced by `make results` (`python -m twinprior results`); definitions in [docs
 
 Common sample: 4,607 adults, 755 with diabetes; weighted diabetes prevalence 13.6% (95% CI 11.9% to 15.5%).
 
-An exploratory run was made while the definitions in docs/method.md were being set.
+An exploratory run was made while the definitions in docs/method.md were being set. The claim and decision rule (§5) have not changed since 4 December 2026; after the main run, only the raw-scale interval for shares at 0% or 100% (§4) was added.
 
 ## Decision and also reported
 

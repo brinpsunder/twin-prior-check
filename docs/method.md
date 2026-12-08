@@ -1,7 +1,7 @@
 # Method
 
 This document fixes the definitions used by the code. Code comments refer to its sections (§).
-Status: this version was used for results/results.md on 8 December 2026. An exploratory run was made while the definitions were being set.
+Status: this version was used for results/results.md on 8 December 2026. An exploratory run was made while the definitions were being set. The claim and decision rule (§5) have not changed since 4 December 2026; after the main run, only the raw-scale interval for shares at 0% or 100% (§4) was added.
 
 ## §1 Data
 
