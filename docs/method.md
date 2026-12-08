@@ -31,7 +31,7 @@ NHANES 2021–2023 (files DEMO_L, DIQ_L, GHB_L, BPQ_L, BMX_L, BPXO_L, TCHOL_L), 
 
 ## §2 What the twin reports
 
-The twin assumes that a recipient knows only the age and sex cell `a`. Log-odds: `lo(p) = ln(p / (1 − p))`.
+The twin assumes that a recipient knows only the age and sex cell `a`. Log-odds: `lo(p) = ln(p / (1 − p))`. Bits are log2 odds ratios (1 bit doubles the odds), not Shannon information.
 
 - **Twin model** for each released subset `S` (8 subsets, including the empty set, which is the cell term only): `logit P(D) = cell(a) + Σ_{j∈S} (β_j R_j + γ_j R_j·old)`. `P(D | a)` is the empty-set model.
 - **Realised value for the patient:** `rep = [lo P(D | a, r_S) − lo P(D | a)] / ln 2`, signed, using the patient's own released values `r_S`.

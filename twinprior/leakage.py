@@ -1,7 +1,7 @@
 """Leakage in bits: what the twin reports and what a recipient can infer.
 
-All quantities are log-odds differences in bits (base 2). One bit means the
-odds of diabetes double (or halve).
+All quantities are log-odds differences in bits (base 2), not Shannon
+information. One bit means the odds of diabetes double (or halve).
 
 The twin assumes the recipient knows only the age and sex cell a
 (config.TWIN_KNOWLEDGE). Its bound eps_A(S; a) is a worst case over all
