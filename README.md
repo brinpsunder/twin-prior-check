@@ -4,7 +4,7 @@ A health twin can tell a patient how far a data recipient's odds that the patien
 
 Status: research prototype, not a clinical tool. The method is fixed in [docs/method.md](docs/method.md); the main results were computed on 8 December 2026 ([results/results.md](results/results.md)).
 
-`verify` checks the twin's arithmetic and the log's integrity: from the log alone it recomputes every decision, bound, cost and amount spent, and it checks the hash chain, which with a head hash the patient kept also catches removed or rewritten records. It does not check whether the twin models written in the log are honest: `correct` compares them with a model bank the patient supplies, so the trust moves to whoever supplies that bank. Neither can see a release that was never logged. `correct` then recomputes the number when the patient adds what a recipient already knows.
+`verify` checks the log against the package's own code: from the log alone it recomputes every decision, bound, cost and amount spent with the same bound and budget code the twin uses, and it checks the hash chain, which with a head hash the patient kept also catches removed or rewritten records. So it catches an edited or inconsistent log, not an error in the bound formula itself. It does not check whether the twin models written in the log are honest: `correct` compares them with a model bank the patient supplies, so the trust moves to whoever supplies that bank. Neither can see a release that was never logged. `correct` then recomputes the number when the patient adds what a recipient already knows.
 
 ## Quick start
 
