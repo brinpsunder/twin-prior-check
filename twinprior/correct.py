@@ -1,4 +1,4 @@
-"""The patient's correction: what a recipient that knows more can really infer.
+"""The patient's correction: what a recipient that knows more can infer under the model.
 
 Definition: docs/method.md §3
 
