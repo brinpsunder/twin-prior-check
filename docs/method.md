@@ -43,7 +43,9 @@ The twin assumes that a recipient knows only the age and sex cell `a`. Log-odds:
   - Nothing is ever refunded.
 - **Filter:** start with `S = ∅` (`ε_A(∅; a) = 0`) and go in fixed order BMI → blood pressure → cholesterol. Indicator `j` is released (`S ← S ∪ {j}`) if `ε_A(S ∪ {j}; a) ≤ B`; otherwise it is withheld and the filter moves on to the next indicator.
   - Limits: `B` = 0.5 (strict), 1 (default: odds may at most double) and 2 bits (loose).
-- **Reported number:** `REP = ε_A(S; a)`. This is what the patient sees and what `verify` recomputes.
+- **Reported number:** `REP = ε_A(S; a)` for the final released set `S`. This is what the patient sees and what `verify` recomputes.
+  - The amount spent is a running maximum, so spent ≥ REP (both ≤ `B`), with equality unless adding an indicator lowered `ε_A`. The limit applies to the amount spent; the twin reports REP because it is the bound for the set the recipient actually holds.
+  - REP bounds the twin model for all of `S` only. Because the subset models are fitted separately, the twin model for a smaller subset of `S` could in principle move the odds more than REP, and neither REP nor the amount spent covers that; in the NHANES 2021–2023 and synthetic fits it does not happen (spent = REP, and no subset of `S` has a larger bound, in every cell at every limit).
 - **Log:** the twin's log stores the age and sex cell `a`, not the exact age, because every bound depends only on `a`.
 
 ## §3 What a better-informed recipient can infer
