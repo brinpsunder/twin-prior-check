@@ -1,6 +1,6 @@
 # Results
 
-Produced by `make results` (`python -m twinprior results`); definitions in [docs/method.md](../docs/method.md). All numbers are population-level and model-based, for US civilian non-institutionalised adults aged 20 and over, NHANES 2021–2023, complete cases (§1). They are weighted with WTPH2YR; 95% CIs use Fay BRR with 16 replicates and 15 degrees of freedom (§4). Bits are log2 of an odds ratio (change in log2 odds); ×F is the factor 2^bits on the odds. The twin is fitted once; in each replicate only the rich models are refitted. Shares use the logit scale for their CI; rows marked † use the raw scale (see below).
+Produced by `make results` (`python -m twinprior results`); definitions in [docs/method.md](../docs/method.md). All numbers are population-level and model-based, for US civilian non-institutionalised adults aged 20 and over, NHANES 2021–2023, complete cases (§1). They are weighted with WTPH2YR; 95% CIs use Fay BRR with 16 replicates and 15 degrees of freedom (§4). Bits are log2 of an odds ratio (change in log2 odds); ×F is the factor 2^bits on the odds. The twin is fitted once; in each replicate only the rich models are refitted, so the CIs are conditional on this deployed twin and leave out the uncertainty of its fit. Shares use the logit scale for their CI; rows marked † use the raw scale (see below).
 
 Common sample: 4,607 adults, 755 with diabetes; weighted diabetes prevalence 13.6% (95% CI 11.9% to 15.5%).
 

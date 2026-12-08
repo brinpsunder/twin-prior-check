@@ -65,7 +65,7 @@ The recipient also knows `z` = (income group, blood-pressure pills).
 ## §4 Estimation and uncertainty
 
 - **Fitting:** `statsmodels` GLM Binomial with `freq_weights = w / mean(w)`. Only point estimates are used.
-- **Twin fit:** the twin model is fitted once on the full weights, as a deployed system would be. In each replicate only the rich models are refitted.
+- **Twin fit:** the twin model is fitted once on the full weights, as a deployed system would be. In each replicate only the rich models are refitted, so the CIs are conditional on this deployed twin: they leave out the uncertainty of the twin's own fit.
 - **Confidence intervals:** Fay's balanced repeated replication.
   - Hadamard matrix `H = scipy.linalg.hadamard(16)`, ρ = 0.5, 16 replicates (rows `r = 0..15`).
   - Strata sorted by `SDMVSTRA` (173–187) map to columns `k = 1..15`. Column 0 (all ones) is not used.
