@@ -286,6 +286,8 @@ class VerifyTest(unittest.TestCase):
             (lambda d: d.update(recipients=[1]), "bad recipients"),
             (lambda d: d.update(recipients=[]), "bad recipients"),
             (lambda d: d.update(version=2), "unknown schema"),
+            (lambda d: d.update(version=1.0), "unknown schema"),
+            (lambda d: d.update(version=True), "unknown schema"),
             (lambda d: d.update(notes={"diabetes": 1}), "setup has fields"),
             (lambda d: d.pop("twin_models"), "setup has fields"),
             (lambda d: d["twin_models"].update(x=1), "exactly outcome and models"),
