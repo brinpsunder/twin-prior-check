@@ -24,7 +24,7 @@ RECIPIENTS = ("insurer", "health_app", "family_member")
 # Leakage limit: 1 bit means the recipient's odds may at most double
 DEFAULT_LIMIT_BITS = 1.0
 
-# Definition: docs/method.md
+# Definition: docs/method.md §1
 ADULT_AGE = 20               # adults: RIDAGEYR >= 20
 DIABETES_HBA1C = 6.5         # LBXGH (%) at or above this counts as diabetes
 BMI_CUTOFF = 30.0            # BMXBMI (kg/m2) at or above this: bmi_over_30 = 1
@@ -35,7 +35,7 @@ INCOME_LOW = 1.3             # INDFMPIR below this: income_group "low"
 INCOME_HIGH = 3.5            # INDFMPIR at or above this: income_group "high"
 INCOME_GROUPS = ("low", "middle", "high")
 
-# Definition: docs/method.md
+# Definition: docs/method.md §1
 # Age bands (years, inclusive) crossed with sex give 10 age x sex cells.
 AGE_BANDS = ((20, 39), (40, 49), (50, 59), (60, 69), (70, 80))
 OLD_AGE = 60                 # "old" flag: age >= 60, used in release interactions

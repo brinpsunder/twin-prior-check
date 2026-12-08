@@ -169,7 +169,7 @@ def build_frame(raw):
         if name != "DEMO_L":
             data = data.merge(raw[name][["SEQN"] + columns], on="SEQN", how="left")
 
-    # Definition: docs/method.md
+    # Definition: docs/method.md §1
     # Adults who were examined (RIDSTATR 2 = interviewed and MEC examined)
     # and gave a blood sample (phlebotomy weight > 0).
     data = data.assign(WTPH2YR=_clean_weight(data["WTPH2YR"]),
@@ -179,10 +179,10 @@ def build_frame(raw):
 
     out = pd.DataFrame(index=data.index)
     out["age"] = data["RIDAGEYR"].astype(float)
-    # Definition: docs/method.md
+    # Definition: docs/method.md §1
     out["sex"] = data["RIAGENDR"].map({1: 0.0, 2: 1.0})
 
-    # Definition: docs/method.md
+    # Definition: docs/method.md §1
     income = data["INDFMPIR"].astype(float)
     out["income"] = income
     group = pd.Series(np.nan, index=data.index, dtype=object)
@@ -191,7 +191,7 @@ def build_frame(raw):
     group[income >= config.INCOME_HIGH] = "high"
     out["income_group"] = group
 
-    # Definition: docs/method.md
+    # Definition: docs/method.md §1
     # BPQ150 (taking prescribed medication: 1 yes, 2 no) is asked only when
     # BPQ020 (ever told high blood pressure: 1 yes, 2 no) is 1. Anyone never
     # told counts as not taking pills; refused / don't know stay unknown.
@@ -203,7 +203,7 @@ def build_frame(raw):
     bp_pills[(told == 1) & (pills == 2)] = 0.0
     out["bp_pills"] = bp_pills
 
-    # Definition: docs/method.md
+    # Definition: docs/method.md §1
     out["bmi_over_30"] = _at_least(data["BMXBMI"], config.BMI_CUTOFF)
     systolic = data[["BPXOSY1", "BPXOSY2", "BPXOSY3"]].mean(axis=1, skipna=True)
     diastolic = data[["BPXODI1", "BPXODI2", "BPXODI3"]].mean(axis=1, skipna=True)
@@ -214,7 +214,7 @@ def build_frame(raw):
     out["high_bp"] = high_bp
     out["high_chol"] = _at_least(data["LBXTC"], config.CHOL_CUTOFF)
 
-    # Definition: docs/method.md
+    # Definition: docs/method.md §1
     # DIQ010 (doctor ever said diabetes): 1 yes, 2 no, 3 borderline.
     # diabetes = 1 if DIQ010 is yes or HbA1c (LBXGH) >= 6.5 %;
     #            0 if DIQ010 is no or borderline and HbA1c < 6.5 %;

@@ -1,6 +1,6 @@
 """Turn a person's known facts and released indicators into model columns.
 
-Definition: docs/method.md
+Definition: docs/method.md §2, §3
 
 Every model has a constant and dummies for the 10 age x sex cells (the
 reference cell, men aged 20-39, is absorbed by the constant), so age and sex
@@ -47,7 +47,7 @@ def released_key(released):
     return tuple(sorted(released))
 
 
-# Definition: docs/method.md
+# Definition: docs/method.md §2, §3
 def columns(knowledge, released):
     """Column names of the design matrix, in order."""
     knowledge = knowledge_key(knowledge)
@@ -85,7 +85,7 @@ def _cell(age, sex):
     raise ValueError(f"age {age} is below the youngest band")
 
 
-# Definition: docs/method.md
+# Definition: docs/method.md §2, §3
 def encode(person, knowledge, released):
     """Model inputs for one person as {column: value}.
 
