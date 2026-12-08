@@ -1,7 +1,7 @@
 # Method
 
 This document fixes the definitions used by the code. Code comments refer to its sections (§).
-Status: this version was used for results/results.md on 8 December 2026. An exploratory run was made while the definitions were being set. The claim and decision rule (§5) have not changed since 4 December 2026; after the main run, only the raw-scale interval for shares at 0% or 100% (§4) was added.
+Status: this version was used for results/results.md on 8 December 2026. An exploratory run was made while the definitions were being set. The claim and decision rule (§5) have not changed since 4 December 2026; after the main run, the raw-scale interval for shares at 0% or 100% (§4) was added, and so were point estimates that are not part of the pre-set test (§5).
 
 ## §1 Data
 
@@ -94,6 +94,10 @@ The recipient also knows `z` = (income group, blood-pressure pills).
   - the quantiles of each part of the split;
   - the share with `KNOW ≥ 1` (extra knowledge alone raises the odds of diabetes by at least the whole default limit);
   - the share of withheld releases at each limit.
+- **Not part of the pre-set test** (added after the main run; point estimates at `B = 1`):
+  - where the gap comes from: `Q95(REL − REP)` and the share with `Δ ≥ 1` but `KNOW < 1`;
+  - rich models with three more terms: pills × old, low income × old and middle income × old (the twin is unchanged);
+  - post-stratified weights: `WTPH2YR` of the complete cases scaled so that each age and sex cell has the weight total of all adults with a known diabetes status, with all models refitted.
 
 An exploratory run was made while these definitions were being set. This is stated with the results.
 

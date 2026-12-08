@@ -13,6 +13,7 @@ import itertools
 import math
 
 import numpy as np
+import pandas as pd
 import scipy.stats
 
 from twinprior import budget, config, features, leakage, models, survey
@@ -266,10 +267,15 @@ def analyse(frame, limits=LIMITS, sensitivity=True):
         result["withheld_counts"][f"{limit:g}"] = [int(c) for c in counts]
         if limit == DECISION_LIMIT:
             result["gap_source"] = {"limit": limit, **gap_source(parts, weight)}
+            at_decision = (index, withheld)
 
     result["decision"] = decision(result["limits"][f"{DECISION_LIMIT:g}"])
     if sensitivity and "weight_mec" in sample:
         result["sensitivity_wtmec2yr"] = sensitivity_run(sample)
+    if sensitivity:  # not part of the pre-set test (§5)
+        result["sensitivity_interactions"] = interaction_run(bank, mats, sample, *at_decision)
+        weighted = sample.assign(weight_ps=poststratified_weight(frame, sample))
+        result["sensitivity_poststratified"] = sensitivity_run(weighted, "weight_ps")
     return result
 
 
@@ -281,14 +287,57 @@ def decision(stats):
             "also_reported": list(ALSO_REPORTED)}
 
 
-def sensitivity_run(sample):
-    """Point estimates at B = 1 with the exam weight WTMEC2YR (§1), same people."""
-    weight = sample["weight_mec"].to_numpy(dtype=float)
-    bank = models.fit_bank(sample, config.KNOWLEDGE_SETS, config.INDICATORS,
-                           weight_col="weight_mec")
-    parts, _, withheld = person_parts(bank, sample, DECISION_LIMIT)
+def _headline(parts, withheld, weight, y):
+    """The SENSITIVITY_STATS point estimates at B = 1 and the weighted prevalence."""
     stats = statistics(parts, withheld, weight, DECISION_LIMIT)
     out = {name: float(stats[name]) for name in SENSITIVITY_STATS}
-    out["prevalence_diabetes"] = float(np.average(sample["diabetes"], weights=weight))
+    out["prevalence_diabetes"] = float(np.average(y, weights=weight))
     out["limit"] = DECISION_LIMIT
     return out
+
+
+def sensitivity_run(sample, weight_col="weight_mec"):
+    """Point estimates at B = 1 with all models refitted with another weight, same people.
+
+    Default: the exam weight WTMEC2YR (§1).
+    """
+    weight = sample[weight_col].to_numpy(dtype=float)
+    bank = models.fit_bank(sample, config.KNOWLEDGE_SETS, config.INDICATORS,
+                           weight_col=weight_col)
+    parts, _, withheld = person_parts(bank, sample, DECISION_LIMIT)
+    return _headline(parts, withheld, weight, sample["diabetes"])
+
+
+# Definition: docs/method.md §5, not part of the pre-set test
+def poststratified_weight(frame, sample):
+    """sample's weights scaled so each age x sex cell sums to the weight of all
+    people in frame with a known diabetes status."""
+    def cells(f):
+        return pd.Series([features._cell(a, s) for a, s in zip(f["age"], f["sex"])],
+                         index=f.index)
+    known = frame[frame["diabetes"].notna()]
+    target = known["weight"].groupby(cells(known)).sum()
+    current = sample["weight"].groupby(cells(sample)).sum()
+    return sample["weight"] * (target / current).reindex(cells(sample)).to_numpy()
+
+
+# Definition: docs/method.md §5, not part of the pre-set test
+def interaction_run(bank, mats, sample, index, withheld):
+    """Point estimates at B = 1 with rich models that add pills x old, low income x old
+    and middle income x old. The twin, and so its decisions, stay as they are."""
+    old = (sample["age"] >= config.OLD_AGE).to_numpy(dtype=float)
+    extra = np.column_stack([sample["bp_pills"].to_numpy(dtype=float) * old,
+                             (sample["income_group"] == "low").to_numpy(dtype=float) * old,
+                             (sample["income_group"] == "middle").to_numpy(dtype=float) * old])
+    y = sample["diabetes"].to_numpy(dtype=float)
+    weight = sample["weight"].to_numpy(dtype=float)
+    fitted, wider = dict(bank.models), dict(mats)
+    for subset in SUBSETS:
+        key = models.ModelBank.key(RICH, subset)
+        own, fixed = mats[key]
+        wider[key] = (np.hstack([own, extra]), [np.hstack([X, extra]) for X in fixed])
+        columns = bank.models[key].columns + ["bp_pills_x_old", "income_low_x_old",
+                                              "income_mid_x_old"]
+        fitted[key] = models.LogitModel(columns, survey.fit_logit(wider[key][0], y, weight))
+    parts = vector_parts(models.ModelBank(fitted, bank.outcome), wider, index)
+    return _headline(parts, withheld, weight, y)

@@ -45,10 +45,26 @@ LABELS = {
 # These do not depend on the limit: KNOW compares two models with no release.
 KNOW_STATS = ("know_q50", "know_q95", "know_abs_q50", "know_abs_q95", "share_know_ge_1")
 
+# Point-estimate sensitivity runs in results.json: key -> (title, short name, note).
+NOT_PRESET = "Not part of the pre-set test (§5), added after the main run. "
+SENSITIVITY_RUNS = {
+    "sensitivity_wtmec2yr": ("exam weight WTMEC2YR", "WTMEC2YR",
+                             "Same people; all models refitted with WTMEC2YR (§1)."),
+    "sensitivity_interactions": (
+        "age interactions in the rich model", "age interactions",
+        NOT_PRESET + "The rich models also have pills × old, low income × old and middle "
+        "income × old; the twin and its decisions are unchanged."),
+    "sensitivity_poststratified": (
+        "post-stratified weights", "post-stratified",
+        NOT_PRESET + "Same people; WTPH2YR scaled so that each age × sex cell has the "
+        "weight total of all adults with a known diabetes status (§1), and all models "
+        "refitted."),
+}
+
 # What changed after the exploratory run (docs/method.md status line).
 CHANGES_NOTE = ("The claim and decision rule (§5) have not changed since 4 December 2026; after "
-                "the main run, only the raw-scale interval for shares at 0% or 100% (§4) was "
-                "added.")
+                "the main run, the raw-scale interval for shares at 0% or 100% (§4) was added, "
+                "and so were point estimates that are not part of the pre-set test (§5).")
 
 # Markdown mark for a share whose CI uses the raw-scale fallback (§4).
 RAW_MARK = "†"
@@ -207,10 +223,11 @@ def markdown(result):
         names = [name for name in LABELS if name not in KNOW_STATS]
         lines += ["", f"## Limit B = {text.bits(float(limit))}", ""]
         lines += _table(stats, names)
-    sens = result.get("sensitivity_wtmec2yr")
-    if sens:
-        lines += ["", "## Sensitivity: exam weight WTMEC2YR (B = 1, point estimates)", "",
-                  "Same people; all models refitted with WTMEC2YR (§1).", "",
+    for key, (title, _, note) in SENSITIVITY_RUNS.items():
+        sens = result.get(key)
+        if not sens:
+            continue
+        lines += ["", f"## Sensitivity: {title} (B = 1, point estimates)", "", note, "",
                   "| Statistic | Estimate |", "|---|---|"]
         for name in results.SENSITIVITY_STATS:
             value = _pct(sens[name]) if results.is_share(name) else _bits(sens[name])
@@ -252,12 +269,14 @@ def summary(result):
     ]
     for line in decision_lines(result):
         lines += text.wrap(line)
-    sens = result.get("sensitivity_wtmec2yr")
-    if sens:
-        lines += [""] + text.wrap(
-            f"Sensitivity, WTMEC2YR at B = 1: Q95(Δ) {_bits(sens['delta_q95'])} bits, "
-            f"share Δ ≥ 1 {_pct(sens['share_delta_ge_1'])}, share KNOW ≥ 1 "
-            f"{_pct(sens['share_know_ge_1'])}, withheld {_pct(sens['withheld_overall'])}.")
+    lines.append("")
+    for key, (_, short, _) in SENSITIVITY_RUNS.items():
+        sens = result.get(key)
+        if sens:
+            lines += text.wrap(
+                f"Sensitivity, {short} at B = 1: Q95(Δ) {_bits(sens['delta_q95'])} bits, "
+                f"share Δ ≥ 1 {_pct(sens['share_delta_ge_1'])}, share KNOW ≥ 1 "
+                f"{_pct(sens['share_know_ge_1'])}, withheld {_pct(sens['withheld_overall'])}.")
     return lines
 
 

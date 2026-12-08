@@ -4,7 +4,7 @@ Produced by `make results` (`python -m twinprior results`); definitions in [docs
 
 Common sample: 4,607 adults, 755 with diabetes; weighted diabetes prevalence 13.6% (95% CI 11.9% to 15.5%).
 
-An exploratory run was made while the definitions in docs/method.md were being set. The claim and decision rule (§5) have not changed since 4 December 2026; after the main run, only the raw-scale interval for shares at 0% or 100% (§4) was added.
+An exploratory run was made while the definitions in docs/method.md were being set. The claim and decision rule (§5) have not changed since 4 December 2026; after the main run, the raw-scale interval for shares at 0% or 100% (§4) was added, and so were point estimates that are not part of the pre-set test (§5).
 
 ## Decision and also reported
 
@@ -110,5 +110,33 @@ Same people; all models refitted with WTMEC2YR (§1).
 | Share with Δ ≥ 1 bit | 2.4% |
 | KNOW, 95th percentile (bits) | 1.47 |
 | Share with KNOW ≥ 1 bit | 12.8% |
+| Release decisions withheld, all indicators | 33.3% |
+| Weighted diabetes prevalence | 13.5% |
+
+## Sensitivity: age interactions in the rich model (B = 1, point estimates)
+
+Not part of the pre-set test (§5), added after the main run. The rich models also have pills × old, low income × old and middle income × old; the twin and its decisions are unchanged.
+
+| Statistic | Estimate |
+|---|---|
+| Gap Δ = TOT − REP, median (bits) | -0.86 |
+| Gap Δ, 95th percentile (bits) | 1.01 |
+| Share with Δ ≥ 1 bit | 5.3% |
+| KNOW, 95th percentile (bits) | 1.67 |
+| Share with KNOW ≥ 1 bit | 8.8% |
+| Release decisions withheld, all indicators | 33.3% |
+| Weighted diabetes prevalence | 13.6% |
+
+## Sensitivity: post-stratified weights (B = 1, point estimates)
+
+Not part of the pre-set test (§5), added after the main run. Same people; WTPH2YR scaled so that each age × sex cell has the weight total of all adults with a known diabetes status (§1), and all models refitted.
+
+| Statistic | Estimate |
+|---|---|
+| Gap Δ = TOT − REP, median (bits) | -0.96 |
+| Gap Δ, 95th percentile (bits) | 0.85 |
+| Share with Δ ≥ 1 bit | 2.6% |
+| KNOW, 95th percentile (bits) | 1.46 |
+| Share with KNOW ≥ 1 bit | 12.7% |
 | Release decisions withheld, all indicators | 33.3% |
 | Weighted diabetes prevalence | 13.5% |

@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from tests.fake_data import fake_frame
-from twinprior import config, leakage, models, report, results, survey, text
+from twinprior import config, features, leakage, models, report, results, survey, text
 
 MANIFEST = pd.DataFrame([{"name": name, "bytes": 1, "sha256": "0" * 64}
                          for name in config.NHANES_FILES])
@@ -150,6 +150,29 @@ class AnalyseTest(unittest.TestCase):
             self.assertNotIn(verdict, lines[1])
         self.assertIn("sensitivity_wtmec2yr", self.result)
 
+    def test_sensitivity_runs(self):
+        one = self.result["limits"]["1"]
+        for key in ("sensitivity_interactions", "sensitivity_poststratified"):
+            run = self.result[key]
+            self.assertEqual(list(run), [*results.SENSITIVITY_STATS, "prevalence_diabetes",
+                                         "limit"])
+        # the interactions change only the rich models, so the twin's decisions stay
+        self.assertEqual(self.result["sensitivity_interactions"]["withheld_overall"],
+                         one["withheld_overall"]["estimate"])
+        self.assertNotEqual(self.result["sensitivity_interactions"]["delta_q95"],
+                            one["delta_q95"]["estimate"])
+
+    def test_poststratified_weight_matches_cell_totals(self):
+        frame = _frame()
+        sample = models.common_sample(frame, config.KNOWLEDGE_SETS, config.INDICATORS)
+        weight = results.poststratified_weight(frame, sample)
+
+        def totals(f, w):
+            cells = [features._cell(a, s) for a, s in zip(f["age"], f["sex"])]
+            return pd.Series(np.asarray(w, dtype=float)).groupby(cells).sum()
+        known = frame[frame["diabetes"].notna()]
+        pd.testing.assert_series_equal(totals(sample, weight), totals(known, known["weight"]))
+
     def test_summary_fits_the_terminal(self):
         lines = report.summary(self.result)
         self.assertLessEqual(len(lines), 40)
@@ -174,7 +197,7 @@ class AnalyseTest(unittest.TestCase):
         self.assertIn("statsmodels", data["software"])
         self.assertIn("exploratory run", md)
         self.assertIn("## Limit B = 1 bit", md)
-        self.assertLess(len(md.splitlines()), 140)
+        self.assertLess(len(md.splitlines()), 170)
         raw_rows = [line for line in md.splitlines() if line.startswith("|") and "†" in line]
         # results.md shows the KNOW statistics once (B = 1) and the others per limit
         raw_stats = [(limit, name) for limit, stats in self.result["limits"].items()

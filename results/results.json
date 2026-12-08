@@ -1,7 +1,7 @@
 {
  "population": "US civilian non-institutionalised adults aged 20+, NHANES 2021-2023, complete cases (docs/method.md §1)",
  "weight": "WTPH2YR",
- "note": "An exploratory run was made while the definitions were being set (docs/method.md §5). The claim and decision rule (§5) have not changed since 4 December 2026; after the main run, only the raw-scale interval for shares at 0% or 100% (§4) was added.",
+ "note": "An exploratory run was made while the definitions were being set (docs/method.md §5). The claim and decision rule (§5) have not changed since 4 December 2026; after the main run, the raw-scale interval for shares at 0% or 100% (§4) was added, and so were point estimates that are not part of the pre-set test (§5).",
  "se_note": "se is on the stated scale: logit for scale \"logit\", the proportion for scale \"raw\", bits for scale \"bits\".",
  "sample": {
   "n": 4607,
@@ -533,6 +533,26 @@
   "share_know_ge_1": 0.127846,
   "withheld_overall": 0.333333,
   "prevalence_diabetes": 0.134859,
+  "limit": 1.0
+ },
+ "sensitivity_interactions": {
+  "delta_q50": -0.857722,
+  "delta_q95": 1.013448,
+  "share_delta_ge_1": 0.052919,
+  "know_q95": 1.667495,
+  "share_know_ge_1": 0.087577,
+  "withheld_overall": 0.333333,
+  "prevalence_diabetes": 0.13571,
+  "limit": 1.0
+ },
+ "sensitivity_poststratified": {
+  "delta_q50": -0.955901,
+  "delta_q95": 0.845208,
+  "share_delta_ge_1": 0.026278,
+  "know_q95": 1.464862,
+  "share_know_ge_1": 0.126851,
+  "withheld_overall": 0.333333,
+  "prevalence_diabetes": 0.134669,
   "limit": 1.0
  },
  "nhanes_files": [
