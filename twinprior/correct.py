@@ -107,8 +107,8 @@ def format_table(rows, width=text.WIDTH):
         lines += text.wrap(f"released to {row['recipient']}: {released}", width)
     lines.append("")
     lines += text.wrap(
-        "REP: bound the twin reported; KNOW: what income and pills alone reveal; "
-        "REL: what the releases add on top; TOT = KNOW + REL; gap = TOT - REP; "
+        "REP: bound the twin reported; KNOW: what income and blood-pressure pills alone "
+        "reveal; REL: what the releases add on top; TOT = KNOW + REL; gap = TOT - REP; "
         "F = 2^gap; eps_AZ: the twin's bound recomputed with income and pills known; "
         "P twin: largest chance of diabetes the twin's bound allows; P model: model "
         "estimate of what a recipient who knows this could infer (not this patient's actual risk).", width)
