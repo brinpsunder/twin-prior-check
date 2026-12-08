@@ -157,7 +157,7 @@ class VerifyTest(unittest.TestCase):
     def test_values_differ_between_recipients(self):
         self.records[4]["data"]["value"] = 0
         self.assertEqual(self.problems(self.records), [
-            "line 5: health_app bmi_over_30: value 0 differs from value 1 released to insurer"])
+            "line 5: bmi_over_30 is 0 here but 1 on line 2 (insurer)"])
 
     def test_forged_bound_with_valid_chain(self):
         self.records[4]["data"]["bound"] = 0.91

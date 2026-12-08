@@ -143,8 +143,8 @@ def _fmt(value):
 def _check_decision(record, where, facts, bank, limit, order, states, shared):
     """Recompute one release or denied record; return a list of problems.
 
-    shared: {indicator: (value, recipient)} of earlier releases, so
-    every recipient must get the same value of an indicator.
+    shared: {indicator: (value, line, recipient)} of the first release of
+    each indicator, so every recipient must get the same value of it.
     """
     data = record.get("data")
     kind = record.get("kind")
@@ -158,7 +158,7 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
         return [f"{where}: unknown recipient {recipient!r}"]
     if not isinstance(name, str) or name not in order:
         return [f"{where}: {recipient}: indicator {name!r} is not in the filter order"]
-    where = f"{where}: {recipient} {name}"
+    line, where = where, f"{where}: {recipient} {name}"
     state = states[recipient]
     problems = []
 
@@ -188,11 +188,11 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
         if type(data["value"]) is not int or data["value"] not in (0, 1):
             problems.append(f"{where}: value is {data['value']!r}, not 0 or 1")
         elif name in shared and shared[name][0] != data["value"]:
-            value, other = shared[name]
-            problems.append(f"{where}: value {data['value']} differs from value {value} "
-                            f"released to {other}")
+            value, first, other = shared[name]
+            problems.append(f"{line}: {name} is {data['value']} here but {value} on {first} "
+                            f"({other})")
         else:
-            shared.setdefault(name, (data["value"], recipient))
+            shared.setdefault(name, (data["value"], line, recipient))
         if abs(data["bound"] - total) > TOLERANCE:
             problems.append(f"{where}: logged bound {_fmt(data['bound'])} bits, "
                             f"recomputed {_fmt(total)} bits")
