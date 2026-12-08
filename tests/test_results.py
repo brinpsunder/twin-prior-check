@@ -113,6 +113,13 @@ class AnalyseTest(unittest.TestCase):
                 if results.is_share(name):
                     self.assertTrue(0 <= entry["ci_low"] <= entry["ci_high"] <= 1, name)
 
+    def test_withheld_counts(self):
+        counts = self.result["withheld_counts"]
+        self.assertEqual(list(counts), ["0.5", "1", "2"])
+        self.assertEqual(counts["2"], [0])
+        notes = results.reading_notes(self.result)
+        self.assertIn("0 at B = 2 bits", notes[0])
+
     def test_know_does_not_depend_on_limit(self):
         limits = self.result["limits"]
         for name in results.KNOW_STATS:
@@ -163,7 +170,15 @@ class AnalyseTest(unittest.TestCase):
         self.assertIn("statsmodels", data["software"])
         self.assertIn("exploratory run", md)
         self.assertIn("## Limit B = 1 bit", md)
-        self.assertLess(len(md.splitlines()), 120)
+        self.assertLess(len(md.splitlines()), 140)
+        raw_rows = [line for line in md.splitlines() if line.startswith("|") and "†" in line]
+        # results.md shows the KNOW statistics once (B = 1) and the others per limit
+        raw_stats = [(limit, name) for limit, stats in self.result["limits"].items()
+                     for name, entry in stats.items() if entry["scale"] == "raw"
+                     and (name not in results.KNOW_STATS or limit == "1")]
+        self.assertGreater(len(raw_stats), 0)  # B = 2 withholds nothing
+        self.assertEqual(len(raw_rows), len(raw_stats))
+        self.assertIn("ε_AZ > B counts people above a threshold", md)
 
 
 class DecisionTest(unittest.TestCase):
@@ -194,7 +209,7 @@ class DecisionTest(unittest.TestCase):
 
     def test_interval_share_at_zero(self):
         entry = results.interval(0.0, [0.0, 0.02], 15, proportion=True)
-        self.assertEqual(entry["scale"], "raw (0 or 1 reached)")
+        self.assertEqual(entry["scale"], "raw")
         self.assertEqual(entry["ci_low"], 0.0)
         self.assertGreater(entry["ci_high"], 0.0)
 

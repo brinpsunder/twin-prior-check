@@ -77,6 +77,13 @@ SENSITIVITY_STATS = ("delta_q50", "delta_q95", "share_delta_ge_1", "know_q95",
                      "share_know_ge_1", "withheld_overall")
 
 
+# Markdown mark for a share whose CI uses the raw-scale fallback (§4).
+RAW_MARK = "†"
+RAW_NOTE = ("The share is 0% or 100% in the full sample or in a replicate, so it has no "
+            "logit: its CI is on the raw scale, clipped to 0–100% (scale \"raw\" in "
+            "results.json).")
+
+
 def is_share(name):
     return name.startswith(("share_", "withheld_"))
 
@@ -218,7 +225,7 @@ def interval(full, replicates, df, proportion):
 
     Proportions use the logit scale. If a proportion is 0 or 1 in the full
     sample or a replicate, the logit is not finite; the CI is then taken on
-    the raw scale and clipped to [0, 1], and scale says so.
+    the raw scale and clipped to [0, 1], and scale is "raw" (§4).
     """
     values = [full, *replicates]
     if proportion and all(0 < v < 1 for v in values):
@@ -228,7 +235,7 @@ def interval(full, replicates, df, proportion):
         se, low, high = survey.brr_ci(replicates, full, RHO, df=df)
         scale = "bits"
         if proportion:
-            low, high, scale = max(0.0, low), min(1.0, high), "raw (0 or 1 reached)"
+            low, high, scale = max(0.0, low), min(1.0, high), "raw"
     return {"estimate": float(full), "ci_low": float(low), "ci_high": float(high),
             "se": float(se), "scale": scale}
 
@@ -272,6 +279,7 @@ def analyse(frame, limits=LIMITS, sensitivity=True):
         "design": {"replicates": len(replicate_weights), "rho": RHO, "df": df,
                    "t": float(scipy.stats.t.ppf(0.975, df))},
         "limits": {},
+        "withheld_counts": {},
     }
     for limit in limits:
         parts, released, withheld = person_parts(bank, sample, limit)
@@ -289,6 +297,9 @@ def analyse(frame, limits=LIMITS, sensitivity=True):
             if name in ("delta_q50", "delta_q95"):
                 with_factor(stats[name])
         result["limits"][f"{limit:g}"] = stats
+        # how many indicators a person withholds: the distinct counts only
+        counts = np.unique(withheld.sum(axis=1))
+        result["withheld_counts"][f"{limit:g}"] = [int(c) for c in counts]
 
     result["decision"] = decision(result["limits"][f"{DECISION_LIMIT:g}"])
     if sensitivity and "weight_mec" in sample:
@@ -346,7 +357,8 @@ def _pct(value):
 def _show(name, entry):
     """(estimate, CI) as text, in % for shares and bits (with factor) otherwise."""
     if is_share(name):
-        return _pct(entry["estimate"]), f"{_pct(entry['ci_low'])} to {_pct(entry['ci_high'])}"
+        ci = f"{_pct(entry['ci_low'])} to {_pct(entry['ci_high'])}"
+        return _pct(entry["estimate"]), ci + (f" {RAW_MARK}" if entry["scale"] == "raw" else "")
     estimate, ci = _bits(entry["estimate"]), f"{_bits(entry['ci_low'])} to {_bits(entry['ci_high'])}"
     if "factor" in entry:
         f = entry["factor"]
@@ -377,11 +389,38 @@ def _cell(label):
 
 
 def _table(stats, names):
+    """A Markdown table, with a footnote if a row uses the raw-scale fallback."""
     lines = ["| Statistic | Estimate | 95% CI |", "|---|---|---|"]
     for name in names:
         estimate, ci = _show(name, stats[name])
         lines.append(f"| {_cell(LABELS[name])} | {estimate} | {ci} |")
+    if any(stats[name]["scale"] == "raw" for name in names):
+        lines += ["", f"{RAW_MARK} {RAW_NOTE}"]
     return lines
+
+
+def reading_notes(result):
+    """Plain sentences on CIs of zero width and on jumpy shares."""
+    fixed = [f"{counts[0]} at B = {text.bits(float(limit))}"
+             for limit, counts in result["withheld_counts"].items() if len(counts) == 1]
+    notes = []
+    if fixed:
+        notes.append(
+            "Every person withholds the same number of the 3 indicators at a given limit "
+            f"({', '.join(fixed)}), under the twin fitted once. So the overall withheld "
+            "share is the same in every replicate and its CI has zero width.")
+    notes += [
+        "Quantiles that sit on a value shared by many people, such as those of the bound "
+        "slack, which depends only on the fixed twin, can also be the same in every "
+        "replicate and have a CI of zero width.",
+        "The withheld share of each indicator depends only on the fixed twin decisions, "
+        "which depend only on the age and sex cell. Its CI reflects only how the weighted "
+        "age–sex mix changes across replicates, not uncertainty in the twin fit.",
+        "The share with ε_AZ > B counts people above a threshold. It jumps when a "
+        "refitted rich model moves a whole group (same age–sex cell, income group and "
+        "pills) across B, so its CI is unstable.",
+    ]
+    return notes
 
 
 def markdown(result):
@@ -395,11 +434,10 @@ def markdown(result):
         "[docs/method.md](../docs/method.md). All numbers are population-level and "
         "model-based, for US civilian non-institutionalised adults aged 20 and over, "
         "NHANES 2021–2023, complete cases (§1). They are weighted with WTPH2YR; 95% CIs "
-        "use Fay BRR with 16 replicates and 15 degrees of freedom (§4). Bits are log2 odds; "
-        "×F is the factor 2^bits on the odds. The twin is fitted once; in each replicate "
-        "only the rich models are refitted. A share that is 0% or 100% in the full sample "
-        "or in a replicate has no logit, so its CI is on the raw scale, clipped to 0–100% "
-        "(scale \"raw\" in results.json).",
+        "use Fay BRR with 16 replicates and 15 degrees of freedom (§4). Bits are log2 of an "
+        "odds ratio (change in log2 odds); ×F is the factor 2^bits on the odds. The twin is "
+        "fitted once; in each replicate only the rich models are refitted. Shares use the "
+        "logit scale for their CI; rows marked † use the raw scale (see below).",
         "",
         f"Common sample: {sample['n']:,} adults, {sample['cases']:,} with diabetes; weighted "
         f"diabetes prevalence {_pct(prev['estimate'])} (95% CI {_pct(prev['ci_low'])} to "
@@ -412,6 +450,9 @@ def markdown(result):
     ]
     for line in decision_lines(result):
         lines += [f"- {line}"]
+    lines += ["", "## Reading the intervals", ""]
+    lines += [f"- {note}" for note in reading_notes(result)]
+    lines += [f"- {RAW_MARK} {RAW_NOTE}"]
     one = result["limits"][f"{DECISION_LIMIT:g}"]
     lines += ["", "## Extra knowledge alone (same at every limit)", ""]
     lines += _table(one, KNOW_STATS)
@@ -492,6 +533,8 @@ def write(result, out_dir, manifest):
         "weight": "WTPH2YR",
         "note": "An exploratory run was made while the definitions were being set "
                 "(docs/method.md §5).",
+        "se_note": "se is on the stated scale: logit for scale \"logit\", the "
+                   "proportion for scale \"raw\", bits for scale \"bits\".",
         **result,
         "nhanes_files": manifest.to_dict("records"),
         "software": software(),
