@@ -79,11 +79,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="twinprior")
     parser.add_argument("command", choices=COMMANDS)
     args, rest = parser.parse_known_args(argv)
-    handler = HANDLERS.get(args.command)
-    if handler is None:
-        print(f"'{args.command}' is not implemented yet.")
-        return 1
-    return handler(rest)
+    return HANDLERS[args.command](rest)
 
 
 if __name__ == "__main__":

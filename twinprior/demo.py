@@ -118,8 +118,8 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     _step(1, "Fictional people, for demonstration only")
     _tell(f"These {len(population):,} people (data/synthetic/) are fictional, drawn from "
           "aggregate NHANES patterns (docs/method.md §6): a demonstration, not a result. "
-          "Results will come later from `make results` on real NHANES 2021-2023 data; that "
-          "step is not implemented yet.")
+          "The main estimates come from `make results` on real NHANES 2021-2023 data "
+          "(results/results.md).")
 
     _step(2, "Fit the models")
     bank = models.fit_bank(population, synth.KNOWLEDGE_SETS, config.INDICATORS)
