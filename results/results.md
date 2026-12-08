@@ -18,7 +18,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 - Quantiles that sit on a value shared by many people, such as those of the bound slack, which depends only on the fixed twin, can also be the same in every replicate and have a CI of zero width.
 - The withheld share of each indicator depends only on the fixed twin decisions, which depend only on the age and sex cell. Its CI reflects only how the weighted age–sex mix changes across replicates, not uncertainty in the twin fit.
 - The share with ε_AZ > B counts people above a threshold. It jumps when a refitted rich model moves a whole group (same age–sex cell, income group and pills) across B, so its CI is unstable.
-- † The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is on the raw scale, clipped to 0–100% (scale "raw" in results.json).
+- † The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut off at 0% or 100% (scale "raw" in results.json). For an estimate of 0%, the CI is 0% to t × SE: the symmetric interval with its lower half cut off.
 
 ## Extra knowledge alone (same at every limit)
 
@@ -51,7 +51,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 | Withheld: high_bp | 69.1% | 66.7% to 71.4% |
 | Withheld: high_chol | 30.9% | 28.6% to 33.3% |
 
-† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is on the raw scale, clipped to 0–100% (scale "raw" in results.json).
+† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut off at 0% or 100% (scale "raw" in results.json). For an estimate of 0%, the CI is 0% to t × SE: the symmetric interval with its lower half cut off.
 
 ## Limit B = 1 bit
 
@@ -74,7 +74,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 | Withheld: high_bp | 0.0% | 0.0% to 0.0% † |
 | Withheld: high_chol | 30.9% | 28.6% to 33.3% |
 
-† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is on the raw scale, clipped to 0–100% (scale "raw" in results.json).
+† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut off at 0% or 100% (scale "raw" in results.json). For an estimate of 0%, the CI is 0% to t × SE: the symmetric interval with its lower half cut off.
 
 ## Limit B = 2 bits
 
@@ -97,7 +97,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 | Withheld: high_bp | 0.0% | 0.0% to 0.0% † |
 | Withheld: high_chol | 0.0% | 0.0% to 0.0% † |
 
-† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is on the raw scale, clipped to 0–100% (scale "raw" in results.json).
+† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut off at 0% or 100% (scale "raw" in results.json). For an estimate of 0%, the CI is 0% to t × SE: the symmetric interval with its lower half cut off.
 
 ## Sensitivity: exam weight WTMEC2YR (B = 1, point estimates)
 

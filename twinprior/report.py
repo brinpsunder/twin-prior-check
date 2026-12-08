@@ -69,8 +69,9 @@ CHANGES_NOTE = ("The claim and decision rule (§5) have not changed since 4 Dece
 # Markdown mark for a share whose CI uses the raw-scale fallback (§4).
 RAW_MARK = "†"
 RAW_NOTE = ("The share is 0% or 100% in the full sample or in a replicate, so it has no "
-            "logit: its CI is on the raw scale, clipped to 0–100% (scale \"raw\" in "
-            "results.json).")
+            "logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut "
+            "off at 0% or 100% (scale \"raw\" in results.json). For an estimate of 0%, the CI "
+            "is 0% to t × SE: the symmetric interval with its lower half cut off.")
 
 
 
