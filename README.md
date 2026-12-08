@@ -31,6 +31,8 @@ python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
 
 `make results` (or `python -m twinprior results`) downloads the seven NHANES 2021–2023 files (about 6 MB) from the CDC into `data/raw/` if they are not there yet, fits the models, computes every estimate with its 95% confidence interval and writes `results/results.json` and `results/results.md`. It takes about 10 seconds after the download. The results, the decision of `docs/method.md` §5 and how to read them are in [results/results.md](results/results.md).
 
+If a downloaded NHANES file differs from the one recorded in `results/results.json`, `make results` prints a warning. The `software` block in `results/results.json` records the Python and library versions and will differ on other versions.
+
 ## Data
 
 - **Demo:** a synthetic population generated from NHANES patterns. No real person appears in any per-person example.

@@ -2,6 +2,7 @@
  "population": "US civilian non-institutionalised adults aged 20+, NHANES 2021-2023, complete cases (docs/method.md §1)",
  "weight": "WTPH2YR",
  "note": "An exploratory run was made while the definitions were being set (docs/method.md §5).",
+ "se_note": "se is on the stated scale: logit for scale \"logit\", the proportion for scale \"raw\", bits for scale \"bits\".",
  "sample": {
   "n": 4607,
   "cases": 755,
@@ -148,7 +149,7 @@
     "ci_low": 0.0,
     "ci_high": 0.294011,
     "se": 0.13794,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    },
    "withheld_overall": {
     "estimate": 0.666667,
@@ -162,7 +163,7 @@
     "ci_low": 1.0,
     "ci_high": 1.0,
     "se": 0.0,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    },
    "withheld_high_bp": {
     "estimate": 0.691064,
@@ -307,7 +308,7 @@
     "ci_low": 0.0,
     "ci_high": 0.25226,
     "se": 0.101558,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    },
    "withheld_overall": {
     "estimate": 0.333333,
@@ -328,7 +329,7 @@
     "ci_low": 0.0,
     "ci_high": 0.0,
     "se": 0.0,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    },
    "withheld_high_chol": {
     "estimate": 0.308936,
@@ -466,57 +467,58 @@
     "ci_low": 0.0,
     "ci_high": 0.0,
     "se": 0.0,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    },
    "withheld_overall": {
     "estimate": 0.0,
     "ci_low": 0.0,
     "ci_high": 0.0,
     "se": 0.0,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    },
    "withheld_bmi_over_30": {
     "estimate": 0.0,
     "ci_low": 0.0,
     "ci_high": 0.0,
     "se": 0.0,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    },
    "withheld_high_bp": {
     "estimate": 0.0,
     "ci_low": 0.0,
     "ci_high": 0.0,
     "se": 0.0,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    },
    "withheld_high_chol": {
     "estimate": 0.0,
     "ci_low": 0.0,
     "ci_high": 0.0,
     "se": 0.0,
-    "scale": "raw (0 or 1 reached)"
+    "scale": "raw"
    }
   }
  },
+ "withheld_counts": {
+  "0.5": [
+   2
+  ],
+  "1": [
+   1
+  ],
+  "2": [
+   0
+  ]
+ },
  "decision": {
-  "primary": {
-   "statistic": "delta_q95",
-   "limit": 1.0,
-   "threshold": 1.0,
-   "result": "inconclusive"
-  },
-  "secondary_know_q95": {
-   "statistic": "know_q95",
-   "limit": 1.0,
-   "threshold": 1.0,
-   "result": "supported"
-  },
-  "secondary_share_know_ge_1": {
-   "statistic": "share_know_ge_1",
-   "limit": 1.0,
-   "threshold": 0.05,
-   "result": "supported"
-  }
+  "statistic": "delta_q95",
+  "limit": 1.0,
+  "threshold": 1.0,
+  "result": "inconclusive",
+  "also_reported": [
+   "know_q95",
+   "share_know_ge_1"
+  ]
  },
  "sensitivity_wtmec2yr": {
   "delta_q50": -0.923041,
