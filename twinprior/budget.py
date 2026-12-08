@@ -7,7 +7,8 @@ from collections import namedtuple
 
 from twinprior import config, leakage
 
-Decision = namedtuple("Decision", "indicator released cost spent_after")
+# bound: eps_A of the released set plus this indicator, whether or not it was released.
+Decision = namedtuple("Decision", "indicator released bound cost spent_after")
 
 
 class Budget:
@@ -59,7 +60,7 @@ def run_filter(bank, person, order=config.INDICATORS, limit_bits=config.DEFAULT_
     person's own values: the bound always uses the twin's knowledge
     (leakage.TWIN). A missing age or sex raises ValueError, so nothing is
     released.
-    Returns a list of Decision(indicator, released, cost, spent_after).
+    Returns a list of Decision(indicator, released, bound, cost, spent_after).
     """
     budget = Budget(limit_bits)
     released = []
@@ -69,9 +70,9 @@ def run_filter(bank, person, order=config.INDICATORS, limit_bits=config.DEFAULT_
         if budget.allows(total):
             cost = budget.charge_to(total)
             released.append(name)
-            decisions.append(Decision(name, True, cost, budget.spent))
+            decisions.append(Decision(name, True, total, cost, budget.spent))
         else:
-            decisions.append(Decision(name, False, 0.0, budget.spent))
+            decisions.append(Decision(name, False, total, 0.0, budget.spent))
     return decisions
 
 

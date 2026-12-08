@@ -78,6 +78,10 @@ class HandBankFilterTest(unittest.TestCase):
         old = {"age": 61, "sex": 1}
         # bmi 0.3; bmi + bp 0.75; all three 1.15 > 1, withheld
         self.check(old, 1.0, [(True, 0.3, 0.3), (True, 0.45, 0.75), (False, 0, 0.75)])
+        # bound: of the released set plus this indicator, also when withheld
+        bounds = [d.bound for d in budget.run_filter(self.bank, old, limit_bits=1.0)]
+        for got, want in zip(bounds, (0.3, 0.75, 1.15)):
+            self.assertAlmostEqual(got, want, places=10)
         self.assertEqual(budget.released_set(budget.run_filter(self.bank, old, limit_bits=2.0)),
                          INDICATORS)
 

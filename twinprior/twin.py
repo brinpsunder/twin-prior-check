@@ -133,16 +133,16 @@ def share(bank, patient, path, recipients=config.RECIPIENTS,
         released = {}
         for decision in budget.run_filter(bank, facts, order, limit_bits):
             name = decision.indicator
-            bound = leakage.bound(bank, facts, list(released) + [name])
             if decision.released:
                 released[name] = values[name]
                 records.append(("release", {
                     "recipient": recipient, "indicator": name, "value": values[name],
-                    "bound": bound, "cost": decision.cost, "spent": decision.spent_after}))
+                    "bound": decision.bound, "cost": decision.cost,
+                    "spent": decision.spent_after}))
             else:
                 records.append(("denied", {
                     "recipient": recipient, "indicator": name,
-                    "bound_if_released": bound, "spent": decision.spent_after}))
+                    "bound_if_released": decision.bound, "spent": decision.spent_after}))
         summaries.append(summary(bank, facts, recipient, released, limit_bits, order))
 
     log = ledger.Ledger(path, clock=clock)
