@@ -223,7 +223,7 @@ class GapSourceTest(unittest.TestCase):
         self.assertEqual(source["share_delta_ge_1_rel_at_least_rep"], 0.0)
         line = report._gap_source_line({"limit": 1.0, **source})
         self.assertIn("REL ≤ REP for 96.8% of adults", line)
-        self.assertIn("at least 0.30 bits less than the twin's bound", line)
+        self.assertIn("REL is at least 0.30 bits below REP for 95% of adults", line)
         self.assertIn("not from the releases", line)
 
     def test_not_supported(self):
