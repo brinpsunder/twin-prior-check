@@ -36,7 +36,7 @@ python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
 
 Main result at the default limit (1 bit, odds may at most double), US adults 2021–2023, complete cases: 4,607 of the 5,792 adults with a blood sample, so the estimates leave out, among others, the 740 (12.8%) who have no income-to-poverty ratio:
 
-- After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for at least 5% of adults the odds a recipient who also knows income and pills would compute under the model are at least twice the largest odds the twin reported. These are model-based odds, not a person's true risk.
+- After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for at least 5% of adults the odds a recipient who also knows income and pills would compute under the model are at least twice the largest odds the twin's bound allows. These are model-based odds, not a person's true risk.
 - Under the model, income and pills alone raise a recipient's odds of diabetes by at least 1 bit (at least double them), at least the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
 
 More detail at the default limit:
