@@ -206,7 +206,7 @@ class AnalyseTest(unittest.TestCase):
                      and (name not in report.KNOW_STATS or limit == "1")]
         self.assertGreater(len(raw_stats), 0)  # B = 2 withholds nothing
         self.assertEqual(len(raw_rows), len(raw_stats))
-        self.assertIn("ε_AZ > B counts people above a threshold", md)
+        self.assertIn("ε_AZ > B: everyone with the same age and sex cell", md)
 
 
 class GapSourceTest(unittest.TestCase):

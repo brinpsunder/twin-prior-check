@@ -67,10 +67,10 @@ CHANGES_NOTE = ("The claim and decision rule (§5) have not changed since 4 Dece
 
 # Markdown mark for a share whose CI uses the raw-scale fallback (§4).
 RAW_MARK = "†"
-RAW_NOTE = ("The share is 0% or 100% in the full sample or in a replicate, so it has no "
-            "logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut "
-            "off at 0% or 100% (scale \"raw\" in results.json). For an estimate of 0%, the CI "
-            "is 0% to t × SE: the symmetric interval with its lower half cut off.")
+RAW_NOTE = ("The share is 0% or 100% in the full sample or in at least one replicate, where "
+            "the logit is undefined. So its CI is estimate ± t × SE on the raw scale, cut off "
+            "at 0% and 100% (scale \"raw\" in results.json). For an estimate of 0% this gives "
+            "0% to t × SE.")
 
 
 def _rounded(value):
@@ -178,19 +178,20 @@ def reading_notes(result):
     notes = []
     if fixed:
         notes.append(
-            "Every person withholds the same number of the 3 indicators at a given limit "
-            f"({', '.join(fixed)}), under the twin fitted once. So the overall withheld "
-            "share is the same in every replicate and its CI has zero width.")
+            "Release decisions withheld, all indicators: with the twin fitted once, everyone "
+            "withholds the same number of the 3 indicators at a given limit "
+            f"({', '.join(fixed)}). So this share is the same in every replicate and its CI "
+            "has zero width.")
     notes += [
-        "Quantiles that sit on a value shared by many people, such as those of the bound "
-        "slack, which depends only on the fixed twin, can also be the same in every "
-        "replicate and have a CI of zero width.",
-        "The withheld share of each indicator depends only on the fixed twin decisions, "
-        "which depend only on the age and sex cell. Its CI reflects only how the weighted "
-        "age–sex mix changes across replicates, not uncertainty in the twin fit.",
-        "The share with ε_AZ > B counts people above a threshold. It jumps when a "
-        "refitted rich model moves a whole group (same age–sex cell, income group and "
-        "pills) across B, so its CI is unstable.",
+        "Some quantiles also have a CI of zero width: when many people share one value, "
+        "the quantile can land on it in every replicate. The bound slack is an example, "
+        "because it depends only on the fixed twin.",
+        "Withheld, each indicator: the twin's decisions depend only on the age and sex "
+        "cell, so this CI shows only how the weighted mix of cells changes across "
+        "replicates, not uncertainty in the twin's fit.",
+        "Share with ε_AZ > B: everyone with the same age and sex cell, income group and "
+        "pills has the same ε_AZ, so a refitted rich model can move the whole group across "
+        "B at once. The share then jumps, and its CI is unstable.",
     ]
     return notes
 
@@ -226,7 +227,8 @@ def markdown(result):
     ]
     for line in decision_lines(result):
         lines += [f"- {line}"]
-    lines += ["", "## Reading the intervals", ""]
+    lines += ["", "## Reading the intervals", "",
+              "Some intervals in the tables below look unusual. This is why:", ""]
     lines += [f"- {note}" for note in reading_notes(result)]
     lines += [f"- {RAW_MARK} {RAW_NOTE}"]
     one = result["limits"][f"{results.DECISION_LIMIT:g}"]
