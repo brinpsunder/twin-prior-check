@@ -37,7 +37,7 @@ python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
 Main result at the default limit (1 bit, odds may at most double), US adults 2021–2023:
 
 - After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for 5% of adults the real odds are at least twice what the twin reported.
-- Income and pills alone move a recipient's odds by at least 1 bit, more than the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
+- Under the model, income and pills alone raise a recipient's odds of diabetes by at least 1 bit (at least double them), more than the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
 
 If a downloaded NHANES file differs from the one recorded in `results/results.json`, `make results` prints a warning. The `software` block in `results/results.json` records the Python and library versions and will differ on other versions.
 
