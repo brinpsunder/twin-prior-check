@@ -7,7 +7,7 @@ PY := $(VENV)/bin/python
 venv: $(VENV)/.installed
 
 $(VENV)/.installed: requirements.txt
-	$(PYTHON) -m venv $(VENV)
+	$(PYTHON) -m venv --clear $(VENV)
 	$(PY) -m pip install -q -r requirements.txt
 	touch $@
 
@@ -24,4 +24,4 @@ test: venv
 	@$(PY) -m unittest discover -s tests -t .
 
 clean:
-	rm -rf out
+	rm -rf out .venv
