@@ -50,6 +50,7 @@ If a downloaded NHANES file differs from the one recorded in `results/results.js
 ## Limits
 
 - This is not differential privacy: no noise is added. The bound is a model-based worst case on how far a recipient's odds of diabetes can move, given what the recipient is assumed to know.
+- The twin fits a separate model for each subset of indicators, so a recipient who uses the model for only some of the released indicators could in principle see the odds move more than the reported bound. In the NHANES and synthetic fits used here this does not happen: in every age and sex cell at B = 0.5, 1 and 2 bits, the amount spent equals the reported bound and no subset of the released indicators has a larger bound ([docs/method.md](docs/method.md) §2).
 - `verify` does not check that the logged twin models are honest, and neither `verify` nor `correct` can see sharing that was never logged.
 - There is one budget per recipient, for one pass of the filter over the three indicators; nothing carries over between sessions.
 - A recipient's extra knowledge is limited to income group and blood-pressure pills.
