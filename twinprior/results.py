@@ -77,6 +77,11 @@ SENSITIVITY_STATS = ("delta_q50", "delta_q95", "share_delta_ge_1", "know_q95",
                      "share_know_ge_1", "withheld_overall")
 
 
+# What changed after the exploratory run (docs/method.md status line).
+CHANGES_NOTE = ("The claim and decision rule (§5) have not changed since 4 December 2026; after "
+                "the main run, only the raw-scale interval for shares at 0% or 100% (§4) was "
+                "added.")
+
 # Markdown mark for a share whose CI uses the raw-scale fallback (§4).
 RAW_MARK = "†"
 RAW_NOTE = ("The share is 0% or 100% in the full sample or in a replicate, so it has no "
@@ -441,8 +446,7 @@ def markdown(result):
         f"{_pct(prev['ci_high'])}).",
         "",
         "An exploratory run was made while the definitions in docs/method.md were being set. "
-        "The claim and decision rule (§5) have not changed since 4 December 2026; after the "
-        "main run, only the raw-scale interval for shares at 0% or 100% (§4) was added.",
+        + CHANGES_NOTE,
         "",
         "## Decision and also reported",
         "",
@@ -531,9 +535,7 @@ def write(result, out_dir, manifest):
                       "2021-2023, complete cases (docs/method.md §1)",
         "weight": "WTPH2YR",
         "note": "An exploratory run was made while the definitions were being set "
-                "(docs/method.md §5). The claim and decision rule (§5) have not changed "
-                "since 4 December 2026; after the main run, only the raw-scale interval "
-                "for shares at 0% or 100% (§4) was added.",
+                "(docs/method.md §5). " + CHANGES_NOTE,
         "se_note": "se is on the stated scale: logit for scale \"logit\", the "
                    "proportion for scale \"raw\", bits for scale \"bits\".",
         **result,
