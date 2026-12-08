@@ -578,7 +578,6 @@ def main(raw_dir=config.RAW_DIR, out_dir=config.RESULTS_DIR, limits=LIMITS):
         print(line)
     for warning in warnings:
         print("\n".join(text.wrap(warning)))
-    folder = text.shown(json_path.parent)
-    print(f"Written to {folder}/{json_path.name} and {md_path.name} "
+    print(f"Written to {text.shown(json_path)} and {text.shown(md_path)} "
           f"in {time.monotonic() - start:.0f} s.")
     return 0

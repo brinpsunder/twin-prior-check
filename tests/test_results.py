@@ -264,7 +264,9 @@ class MainTest(unittest.TestCase):
             self.assertEqual(results.main(out_dir=folder, limits=(1.0,)), 0)
             self.assertTrue((Path(folder) / "results.json").exists())
             self.assertTrue((Path(folder) / "results.md").exists())
+            md_path = Path(folder).resolve() / "results.md"
         download.assert_called_once()
+        self.assertIn(f"results.json and {md_path} in", out.getvalue())
         self.assertIn("Decision (§5, B = 1", out.getvalue())
         self.assertIn("expected 4,607", out.getvalue())
 
