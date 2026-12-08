@@ -24,4 +24,5 @@ test: venv
 	@$(PY) -m unittest discover -s tests -t .
 
 clean:
-	rm -rf out .venv
+	rm -rf out .venv data/raw
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +
