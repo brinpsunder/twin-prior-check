@@ -512,6 +512,7 @@
  },
  "gap_source": {
   "limit": 1.0,
+  "note": "Not part of the pre-set test (§5), added after the main run.",
   "rel_minus_rep_q95": -0.149584,
   "share_delta_ge_1_know_below_1": 0.0,
   "share_rel_within_rep": 0.980483,
@@ -545,7 +546,8 @@
   "share_know_ge_1": 0.087577,
   "withheld_overall": 0.333333,
   "prevalence_diabetes": 0.13571,
-  "limit": 1.0
+  "limit": 1.0,
+  "note": "Not part of the pre-set test (§5), added after the main run. Rich models with pills x old and income group x old."
  },
  "sensitivity_poststratified": {
   "delta_q50": -0.955901,
@@ -555,7 +557,8 @@
   "share_know_ge_1": 0.126851,
   "withheld_overall": 0.333333,
   "prevalence_diabetes": 0.134669,
-  "limit": 1.0
+  "limit": 1.0,
+  "note": "Not part of the pre-set test (§5), added after the main run. WTPH2YR post-stratified to the age x sex weight totals of all adults with a known diabetes status; all models refitted."
  },
  "nhanes_files": [
   {

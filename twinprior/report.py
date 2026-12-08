@@ -46,17 +46,16 @@ LABELS = {
 KNOW_STATS = ("know_q50", "know_q95", "know_abs_q50", "know_abs_q95", "share_know_ge_1")
 
 # Point-estimate sensitivity runs in results.json: key -> (title, short name, note).
-NOT_PRESET = "Not part of the pre-set test (§5), added after the main run. "
 SENSITIVITY_RUNS = {
     "sensitivity_wtmec2yr": ("exam weight WTMEC2YR", "WTMEC2YR",
                              "Same people; all models refitted with WTMEC2YR (§1)."),
     "sensitivity_interactions": (
-        "age interactions in the rich model", "age interactions",
-        NOT_PRESET + "The rich models also have pills × old, low income × old and middle "
+        "age interactions in the rich model", "age interactions (not pre-set)",
+        results.NOT_PRESET + " The rich models also have pills × old, low income × old and middle "
         "income × old; the twin and its decisions are unchanged."),
     "sensitivity_poststratified": (
-        "post-stratified weights", "post-stratified",
-        NOT_PRESET + "Same people; WTPH2YR scaled so that each age × sex cell has the "
+        "post-stratified weights", "post-stratified (not pre-set)",
+        results.NOT_PRESET + " Same people; WTPH2YR scaled so that each age × sex cell has the "
         "weight total of all adults with a known diabetes status (§1), and all models "
         "refitted."),
 }
@@ -128,7 +127,7 @@ def decision_lines(result):
         f"1 bit, at least doubling them: more than the whole default limit) = "
         f"{_pct(share['estimate'])}, 95% CI {_pct(share['ci_low'])} to "
         f"{_pct(share['ci_high'])}.",
-        _gap_source_line(result["gap_source"]),
+        f"{results.NOT_PRESET} {_gap_source_line(result['gap_source'])}",
     ]
 
 

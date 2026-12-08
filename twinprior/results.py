@@ -34,6 +34,8 @@ ALSO_REPORTED = ("know_q95", "share_know_ge_1")
 PARTS = ("know", "rel", "tot", "rep", "REP", "delta", "delta_abs", "part_b", "slack",
          "bound_rich")
 
+# The label of every estimate added after the main run (docs/method.md §5).
+NOT_PRESET = "Not part of the pre-set test (§5), added after the main run."
 # Headline numbers for the WTMEC2YR sensitivity run (§1).
 SENSITIVITY_STATS = ("delta_q50", "delta_q95", "share_delta_ge_1", "know_q95",
                      "share_know_ge_1", "withheld_overall")
@@ -275,16 +277,22 @@ def analyse(frame, limits=LIMITS, sensitivity=True):
         counts = np.unique(withheld.sum(axis=1))
         result["withheld_counts"][f"{limit:g}"] = [int(c) for c in counts]
         if limit == DECISION_LIMIT:
-            result["gap_source"] = {"limit": limit, **gap_source(parts, weight)}
+            result["gap_source"] = {"limit": limit, "note": NOT_PRESET,
+                                    **gap_source(parts, weight)}
             at_decision = (index, withheld)
 
     result["decision"] = decision(result["limits"][f"{DECISION_LIMIT:g}"])
     if sensitivity and "weight_mec" in sample:
         result["sensitivity_wtmec2yr"] = sensitivity_run(sample)
     if sensitivity:  # not part of the pre-set test (§5)
-        result["sensitivity_interactions"] = interaction_run(bank, mats, sample, *at_decision)
+        result["sensitivity_interactions"] = {
+            **interaction_run(bank, mats, sample, *at_decision),
+            "note": f"{NOT_PRESET} Rich models with pills x old and income group x old."}
         weighted = sample.assign(weight_ps=poststratified_weight(frame, sample))
-        result["sensitivity_poststratified"] = sensitivity_run(weighted, "weight_ps")
+        result["sensitivity_poststratified"] = {
+            **sensitivity_run(weighted, "weight_ps"),
+            "note": f"{NOT_PRESET} WTPH2YR post-stratified to the age x sex weight totals "
+                    "of all adults with a known diabetes status; all models refitted."}
     return result
 
 

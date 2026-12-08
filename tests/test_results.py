@@ -140,9 +140,9 @@ class AnalyseTest(unittest.TestCase):
         self.assertEqual(decision["also_reported"], ["know_q95", "share_know_ge_1"])
         lines = report.decision_lines(self.result)
         self.assertEqual(len(lines), 3)
-        self.assertTrue(lines[2].startswith("Where the gap comes from (B = 1 bit"))
+        self.assertTrue(lines[2].startswith(f"{results.NOT_PRESET} Where the gap comes from"))
         source = self.result["gap_source"]
-        self.assertEqual(source["limit"], 1.0)
+        self.assertEqual((source["limit"], source["note"]), (1.0, results.NOT_PRESET))
         self.assertTrue(0 <= source["share_delta_ge_1_know_below_1"] <= 1)
         self.assertIn(decision["result"], lines[0])
         self.assertTrue(lines[1].startswith("Also reported (§5):"))
@@ -155,7 +155,8 @@ class AnalyseTest(unittest.TestCase):
         for key in ("sensitivity_interactions", "sensitivity_poststratified"):
             run = self.result[key]
             self.assertEqual(list(run), [*results.SENSITIVITY_STATS, "prevalence_diabetes",
-                                         "limit"])
+                                         "limit", "note"])
+            self.assertTrue(run["note"].startswith(results.NOT_PRESET))
         # the interactions change only the rich models, so the twin's decisions stay
         self.assertEqual(self.result["sensitivity_interactions"]["withheld_overall"],
                          one["withheld_overall"]["estimate"])
