@@ -1,0 +1,577 @@
+{
+ "population": "US civilian non-institutionalised adults aged 20+, NHANES 2021-2023, complete cases (docs/method.md §1)",
+ "weight": "WTPH2YR",
+ "note": "An exploratory run was made while the definitions were being set (docs/method.md §5).",
+ "se_note": "se is on the stated scale: logit for scale \"logit\", the proportion for scale \"raw\", bits for scale \"bits\".",
+ "sample": {
+  "n": 4607,
+  "cases": 755,
+  "prevalence_diabetes": {
+   "estimate": 0.13571,
+   "ci_low": 0.118521,
+   "ci_high": 0.154954,
+   "se": 0.07278,
+   "scale": "logit"
+  }
+ },
+ "design": {
+  "replicates": 16,
+  "rho": 0.5,
+  "df": 15,
+  "t": 2.13145
+ },
+ "limits": {
+  "0.5": {
+   "delta_q50": {
+    "estimate": -0.128173,
+    "ci_low": -0.719604,
+    "ci_high": 0.463257,
+    "se": 0.277478,
+    "scale": "bits",
+    "factor": {
+     "estimate": 0.914989,
+     "ci_low": 0.607264,
+     "ci_high": 1.378651
+    }
+   },
+   "delta_q95": {
+    "estimate": 1.331119,
+    "ci_low": 0.907278,
+    "ci_high": 1.75496,
+    "se": 0.198851,
+    "scale": "bits",
+    "factor": {
+     "estimate": 2.515977,
+     "ci_low": 1.875503,
+     "ci_high": 3.37517
+    }
+   },
+   "share_delta_ge_1": {
+    "estimate": 0.106889,
+    "ci_low": 0.064139,
+    "ci_high": 0.172868,
+    "se": 0.261553,
+    "scale": "logit"
+   },
+   "delta_abs_q50": {
+    "estimate": 0.571584,
+    "ci_low": 0.256691,
+    "ci_high": 0.886477,
+    "se": 0.147737,
+    "scale": "bits"
+   },
+   "delta_abs_q95": {
+    "estimate": 1.5049,
+    "ci_low": 1.022115,
+    "ci_high": 1.987684,
+    "se": 0.226505,
+    "scale": "bits"
+   },
+   "know_q50": {
+    "estimate": -0.04479,
+    "ci_low": -0.558493,
+    "ci_high": 0.468914,
+    "se": 0.241011,
+    "scale": "bits"
+   },
+   "know_q95": {
+    "estimate": 1.453628,
+    "ci_low": 1.111104,
+    "ci_high": 1.796152,
+    "se": 0.1607,
+    "scale": "bits"
+   },
+   "know_abs_q50": {
+    "estimate": 0.804061,
+    "ci_low": 0.207539,
+    "ci_high": 1.400583,
+    "se": 0.279867,
+    "scale": "bits"
+   },
+   "know_abs_q95": {
+    "estimate": 1.678304,
+    "ci_low": 1.205449,
+    "ci_high": 2.151158,
+    "se": 0.221846,
+    "scale": "bits"
+   },
+   "share_know_ge_1": {
+    "estimate": 0.128776,
+    "ci_low": 0.068772,
+    "ci_high": 0.228299,
+    "se": 0.325544,
+    "scale": "logit"
+   },
+   "part_b_q50": {
+    "estimate": -0.00644,
+    "ci_low": -0.066324,
+    "ci_high": 0.053445,
+    "se": 0.028096,
+    "scale": "bits"
+   },
+   "part_b_q95": {
+    "estimate": 0.112122,
+    "ci_low": -0.230109,
+    "ci_high": 0.454353,
+    "se": 0.160562,
+    "scale": "bits"
+   },
+   "slack_q50": {
+    "estimate": -0.082857,
+    "ci_low": -0.086093,
+    "ci_high": -0.079622,
+    "se": 0.001518,
+    "scale": "bits"
+   },
+   "slack_q95": {
+    "estimate": -0.05602,
+    "ci_low": -0.068996,
+    "ci_high": -0.043045,
+    "se": 0.006088,
+    "scale": "bits"
+   },
+   "bound_gap_q50": {
+    "estimate": -0.061872,
+    "ci_low": -0.674411,
+    "ci_high": 0.550668,
+    "se": 0.287381,
+    "scale": "bits"
+   },
+   "bound_gap_q95": {
+    "estimate": 0.335213,
+    "ci_low": -0.085129,
+    "ci_high": 0.755555,
+    "se": 0.19721,
+    "scale": "bits"
+   },
+   "share_bound_rich_over_limit": {
+    "estimate": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.294011,
+    "se": 0.13794,
+    "scale": "raw"
+   },
+   "withheld_overall": {
+    "estimate": 0.666667,
+    "ci_low": 0.666667,
+    "ci_high": 0.666667,
+    "se": 0.0,
+    "scale": "logit"
+   },
+   "withheld_bmi_over_30": {
+    "estimate": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0,
+    "se": 0.0,
+    "scale": "raw"
+   },
+   "withheld_high_bp": {
+    "estimate": 0.691064,
+    "ci_low": 0.667476,
+    "ci_high": 0.713697,
+    "se": 0.050815,
+    "scale": "logit"
+   },
+   "withheld_high_chol": {
+    "estimate": 0.308936,
+    "ci_low": 0.286303,
+    "ci_high": 0.332524,
+    "se": 0.050815,
+    "scale": "logit"
+   }
+  },
+  "1": {
+   "delta_q50": {
+    "estimate": -0.915667,
+    "ci_low": -1.449213,
+    "ci_high": -0.382121,
+    "se": 0.250321,
+    "scale": "bits",
+    "factor": {
+     "estimate": 0.530099,
+     "ci_low": 0.366221,
+     "ci_high": 0.767309
+    }
+   },
+   "delta_q95": {
+    "estimate": 0.841564,
+    "ci_low": 0.505987,
+    "ci_high": 1.177141,
+    "se": 0.157441,
+    "scale": "bits",
+    "factor": {
+     "estimate": 1.791992,
+     "ci_low": 1.420095,
+     "ci_high": 2.261281
+    }
+   },
+   "share_delta_ge_1": {
+    "estimate": 0.02423,
+    "ci_low": 0.003374,
+    "ci_high": 0.15408,
+    "se": 0.934891,
+    "scale": "logit"
+   },
+   "delta_abs_q50": {
+    "estimate": -0.020065,
+    "ci_low": -0.324339,
+    "ci_high": 0.284208,
+    "se": 0.142754,
+    "scale": "bits"
+   },
+   "delta_abs_q95": {
+    "estimate": 1.089258,
+    "ci_low": 0.613907,
+    "ci_high": 1.564609,
+    "se": 0.223018,
+    "scale": "bits"
+   },
+   "know_q50": {
+    "estimate": -0.04479,
+    "ci_low": -0.558493,
+    "ci_high": 0.468914,
+    "se": 0.241011,
+    "scale": "bits"
+   },
+   "know_q95": {
+    "estimate": 1.453628,
+    "ci_low": 1.111104,
+    "ci_high": 1.796152,
+    "se": 0.1607,
+    "scale": "bits"
+   },
+   "know_abs_q50": {
+    "estimate": 0.804061,
+    "ci_low": 0.207539,
+    "ci_high": 1.400583,
+    "se": 0.279867,
+    "scale": "bits"
+   },
+   "know_abs_q95": {
+    "estimate": 1.678304,
+    "ci_low": 1.205449,
+    "ci_high": 2.151158,
+    "se": 0.221846,
+    "scale": "bits"
+   },
+   "share_know_ge_1": {
+    "estimate": 0.128776,
+    "ci_low": 0.068772,
+    "ci_high": 0.228299,
+    "se": 0.325544,
+    "scale": "logit"
+   },
+   "part_b_q50": {
+    "estimate": 0.018968,
+    "ci_low": -0.105222,
+    "ci_high": 0.143157,
+    "se": 0.058265,
+    "scale": "bits"
+   },
+   "part_b_q95": {
+    "estimate": 0.339177,
+    "ci_low": 0.15037,
+    "ci_high": 0.527984,
+    "se": 0.088581,
+    "scale": "bits"
+   },
+   "slack_q50": {
+    "estimate": -0.917576,
+    "ci_low": -0.917576,
+    "ci_high": -0.917576,
+    "se": 0.0,
+    "scale": "bits"
+   },
+   "slack_q95": {
+    "estimate": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "se": 0.0,
+    "scale": "bits"
+   },
+   "bound_gap_q50": {
+    "estimate": -0.188171,
+    "ci_low": -0.886671,
+    "ci_high": 0.510329,
+    "se": 0.327711,
+    "scale": "bits"
+   },
+   "bound_gap_q95": {
+    "estimate": 0.147179,
+    "ci_low": -0.242739,
+    "ci_high": 0.537096,
+    "se": 0.182935,
+    "scale": "bits"
+   },
+   "share_bound_rich_over_limit": {
+    "estimate": 0.035795,
+    "ci_low": 0.0,
+    "ci_high": 0.25226,
+    "se": 0.101558,
+    "scale": "raw"
+   },
+   "withheld_overall": {
+    "estimate": 0.333333,
+    "ci_low": 0.333333,
+    "ci_high": 0.333333,
+    "se": 0.0,
+    "scale": "logit"
+   },
+   "withheld_bmi_over_30": {
+    "estimate": 0.691064,
+    "ci_low": 0.667476,
+    "ci_high": 0.713697,
+    "se": 0.050815,
+    "scale": "logit"
+   },
+   "withheld_high_bp": {
+    "estimate": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "se": 0.0,
+    "scale": "raw"
+   },
+   "withheld_high_chol": {
+    "estimate": 0.308936,
+    "ci_low": 0.286303,
+    "ci_high": 0.332524,
+    "se": 0.050815,
+    "scale": "logit"
+   }
+  },
+  "2": {
+   "delta_q50": {
+    "estimate": -2.038741,
+    "ci_low": -2.424826,
+    "ci_high": -1.652656,
+    "se": 0.181137,
+    "scale": "bits",
+    "factor": {
+     "estimate": 0.243376,
+     "ci_low": 0.186232,
+     "ci_high": 0.318054
+    }
+   },
+   "delta_q95": {
+    "estimate": 0.371955,
+    "ci_low": 0.017301,
+    "ci_high": 0.726609,
+    "se": 0.166391,
+    "scale": "bits",
+    "factor": {
+     "estimate": 1.294106,
+     "ci_low": 1.012065,
+     "ci_high": 1.654745
+    }
+   },
+   "share_delta_ge_1": {
+    "estimate": 0.005481,
+    "ci_low": 0.000291,
+    "ci_high": 0.094601,
+    "se": 1.380381,
+    "scale": "logit"
+   },
+   "delta_abs_q50": {
+    "estimate": -0.471653,
+    "ci_low": -0.811252,
+    "ci_high": -0.132054,
+    "se": 0.159328,
+    "scale": "bits"
+   },
+   "delta_abs_q95": {
+    "estimate": 0.868372,
+    "ci_low": 0.368484,
+    "ci_high": 1.36826,
+    "se": 0.23453,
+    "scale": "bits"
+   },
+   "know_q50": {
+    "estimate": -0.04479,
+    "ci_low": -0.558493,
+    "ci_high": 0.468914,
+    "se": 0.241011,
+    "scale": "bits"
+   },
+   "know_q95": {
+    "estimate": 1.453628,
+    "ci_low": 1.111104,
+    "ci_high": 1.796152,
+    "se": 0.1607,
+    "scale": "bits"
+   },
+   "know_abs_q50": {
+    "estimate": 0.804061,
+    "ci_low": 0.207539,
+    "ci_high": 1.400583,
+    "se": 0.279867,
+    "scale": "bits"
+   },
+   "know_abs_q95": {
+    "estimate": 1.678304,
+    "ci_low": 1.205449,
+    "ci_high": 2.151158,
+    "se": 0.221846,
+    "scale": "bits"
+   },
+   "share_know_ge_1": {
+    "estimate": 0.128776,
+    "ci_low": 0.068772,
+    "ci_high": 0.228299,
+    "se": 0.325544,
+    "scale": "logit"
+   },
+   "part_b_q50": {
+    "estimate": 0.122129,
+    "ci_low": -0.105789,
+    "ci_high": 0.350048,
+    "se": 0.106931,
+    "scale": "bits"
+   },
+   "part_b_q95": {
+    "estimate": 0.390232,
+    "ci_low": 0.056856,
+    "ci_high": 0.723608,
+    "se": 0.156408,
+    "scale": "bits"
+   },
+   "slack_q50": {
+    "estimate": -1.878877,
+    "ci_low": -2.075969,
+    "ci_high": -1.681784,
+    "se": 0.092469,
+    "scale": "bits"
+   },
+   "slack_q95": {
+    "estimate": -0.310587,
+    "ci_low": -0.310587,
+    "ci_high": -0.310587,
+    "se": 0.0,
+    "scale": "bits"
+   },
+   "bound_gap_q50": {
+    "estimate": -0.200358,
+    "ci_low": -0.987436,
+    "ci_high": 0.586721,
+    "se": 0.369269,
+    "scale": "bits"
+   },
+   "bound_gap_q95": {
+    "estimate": 0.068067,
+    "ci_low": -0.666299,
+    "ci_high": 0.802433,
+    "se": 0.344538,
+    "scale": "bits"
+   },
+   "share_bound_rich_over_limit": {
+    "estimate": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "se": 0.0,
+    "scale": "raw"
+   },
+   "withheld_overall": {
+    "estimate": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "se": 0.0,
+    "scale": "raw"
+   },
+   "withheld_bmi_over_30": {
+    "estimate": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "se": 0.0,
+    "scale": "raw"
+   },
+   "withheld_high_bp": {
+    "estimate": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "se": 0.0,
+    "scale": "raw"
+   },
+   "withheld_high_chol": {
+    "estimate": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "se": 0.0,
+    "scale": "raw"
+   }
+  }
+ },
+ "withheld_counts": {
+  "0.5": [
+   2
+  ],
+  "1": [
+   1
+  ],
+  "2": [
+   0
+  ]
+ },
+ "decision": {
+  "statistic": "delta_q95",
+  "limit": 1.0,
+  "threshold": 1.0,
+  "result": "inconclusive",
+  "also_reported": [
+   "know_q95",
+   "share_know_ge_1"
+  ]
+ },
+ "sensitivity_wtmec2yr": {
+  "delta_q50": -0.923041,
+  "delta_q95": 0.866849,
+  "share_delta_ge_1": 0.02385,
+  "know_q95": 1.466401,
+  "share_know_ge_1": 0.127846,
+  "withheld_overall": 0.333333,
+  "prevalence_diabetes": 0.134859,
+  "limit": 1.0
+ },
+ "nhanes_files": [
+  {
+   "name": "DEMO_L",
+   "bytes": 2582160,
+   "sha256": "ca4374a158b493b8b0163e1388da21d57a18d1b9cecff2aa4e2fa2bec494fe23"
+  },
+  {
+   "name": "DIQ_L",
+   "bytes": 847600,
+   "sha256": "9535a023673ae869afae19d842d8679e06f6a464606ac15900686b41ef05090f"
+  },
+  {
+   "name": "GHB_L",
+   "bytes": 174000,
+   "sha256": "67aee0353160e2392dc0a33bece99b90764a630c76d82415ac4639105ad9dd03"
+  },
+  {
+   "name": "BPQ_L",
+   "bytes": 409680,
+   "sha256": "0acde3af0526c375942fe0735e3bf69a0422bcbc606f98a478209d2f47baa4b5"
+  },
+  {
+   "name": "BMX_L",
+   "bytes": 1563200,
+   "sha256": "44440c416d9ad709e8b1708a5975378ab4d5b18edc39eb5015c2ae7186500170"
+  },
+  {
+   "name": "BPXO_L",
+   "bytes": 696720,
+   "sha256": "189aa9bed689d2c69cf8d780b01de85073276fea5694dd52cdf696229f9054a6"
+  },
+  {
+   "name": "TCHOL_L",
+   "bytes": 259520,
+   "sha256": "5c3312e555bb0706fd97cbd63fcbc9e78f00bda8d2d149732d9dd368169b25d3"
+  }
+ ],
+ "software": {
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "scipy": "1.18.1",
+  "statsmodels": "0.15.0"
+ }
+}

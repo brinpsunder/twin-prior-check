@@ -15,7 +15,7 @@ Needs Python 3 (tested with 3.14) and `make`. The first `make` command creates a
   - `verify` passing on the log and failing on two edited copies;
   - `correct` showing how far the twin's number is off for an insurer that also knows the patient's income group and blood-pressure pills.
 - `make synth` rebuilds the synthetic population from NHANES (downloads the NHANES files first). It overwrites `data/synthetic/`, so the demo would then show other people and numbers.
-- `make results` will compute the main estimates on NHANES; it is not implemented yet.
+- `make results` computes the main estimates on NHANES (see [Results](#results)).
 
 Check and correct a log yourself, from the project folder (`make demo` prints these with the real file name and head hash):
 
@@ -26,6 +26,12 @@ python -m twinprior verify out/demo/PERSON.jsonl --head $HEAD --limit 1
 python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
     --income low --pills 1 --recipient insurer --models out/demo/models.json
 ```
+
+## Results
+
+`make results` (or `python -m twinprior results`) downloads the seven NHANES 2021–2023 files (about 6 MB) from the CDC into `data/raw/` if they are not there yet, fits the models, computes every estimate with its 95% confidence interval and writes `results/results.json` and `results/results.md`. It takes about 10 seconds after the download. The results, the decision of `docs/method.md` §5 and how to read them are in [results/results.md](results/results.md).
+
+If a downloaded NHANES file differs from the one recorded in `results/results.json`, `make results` prints a warning. The `software` block in `results/results.json` records the Python and library versions and will differ on other versions.
 
 ## Data
 
