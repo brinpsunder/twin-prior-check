@@ -51,8 +51,8 @@ SENSITIVITY_RUNS = {
                              "Same people; all models refitted with WTMEC2YR (§1)."),
     "sensitivity_interactions": (
         "age interactions in the rich model", "age interactions (not pre-set)",
-        results.NOT_PRESET + " The rich models also have pills × old, low income × old and middle "
-        "income × old; the twin and its decisions are unchanged."),
+        results.NOT_PRESET + " The rich models also have pills × old, low income × old and "
+        "middle income × old; the twin and its decisions are unchanged."),
     "sensitivity_poststratified": (
         "post-stratified weights", "post-stratified (not pre-set)",
         results.NOT_PRESET + " Same people; WTPH2YR scaled so that each age × sex cell has the "
@@ -73,7 +73,6 @@ RAW_NOTE = ("The share is 0% or 100% in the full sample or in a replicate, so it
             "is 0% to t × SE: the symmetric interval with its lower half cut off.")
 
 
-
 def _rounded(value):
     """Round floats to 6 decimals so the file is stable across runs."""
     if isinstance(value, float):
@@ -91,7 +90,6 @@ def software():
             "statsmodels": statsmodels.__version__}
 
 
-
 def _bits(value):
     return f"{value:.2f}"
 
@@ -105,7 +103,8 @@ def _show(name, entry):
     if results.is_share(name):
         ci = f"{_pct(entry['ci_low'])} to {_pct(entry['ci_high'])}"
         return _pct(entry["estimate"]), ci + (f" {RAW_MARK}" if entry["scale"] == "raw" else "")
-    estimate, ci = _bits(entry["estimate"]), f"{_bits(entry['ci_low'])} to {_bits(entry['ci_high'])}"
+    estimate = _bits(entry["estimate"])
+    ci = f"{_bits(entry['ci_low'])} to {_bits(entry['ci_high'])}"
     if "factor" in entry:
         f = entry["factor"]
         estimate += f" (×{f['estimate']:.2f})"
@@ -262,11 +261,13 @@ def summary(result):
     ]
     for limit, stats in result["limits"].items():
         q95, share = stats["delta_q95"], stats["share_delta_ge_1"]
+        q95_text = (f"{_bits(q95['estimate'])} ({_bits(q95['ci_low'])} to "
+                    f"{_bits(q95['ci_high'])})")
+        share_text = (f"{_pct(share['estimate'])} ({_pct(share['ci_low'])} to "
+                      f"{_pct(share['ci_high'])})")
         lines.append(
-            f"{limit:>4}  {_bits(stats['delta_q50']['estimate']):>6}  "
-            f"{_bits(q95['estimate']) + ' (' + _bits(q95['ci_low']) + ' to ' + _bits(q95['ci_high']) + ')':<20} "
-            f"{q95['factor']['estimate']:>5.2f}  "
-            f"{_pct(share['estimate']) + ' (' + _pct(share['ci_low']) + ' to ' + _pct(share['ci_high']) + ')':<21} "
+            f"{limit:>4}  {_bits(stats['delta_q50']['estimate']):>6}  {q95_text:<20} "
+            f"{q95['factor']['estimate']:>5.2f}  {share_text:<21} "
             f"{_pct(stats['withheld_overall']['estimate']):>8}")
     one = result["limits"][f"{results.DECISION_LIMIT:g}"]
     know, share = one["know_q95"], one["share_know_ge_1"]
