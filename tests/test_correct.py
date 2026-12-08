@@ -43,7 +43,8 @@ class HandCorrectTest(unittest.TestCase):
         self.assertAlmostEqual(row["p_informed"], sigmoid(-2 + 2.3 * math.log(2)), places=12)
         line = correct.explain(row)
         self.assertIn("insurer: under the model, a recipient who knows the patient has low "
-                      "income and takes blood-pressure pills has odds 2.83x the largest odds the twin reported "
+                      "income and takes blood-pressure pills has odds 2.83x the largest odds the "
+                      "twin's bound allows "
                       "(model estimate of what it could infer: 40.0% chance of diabetes; the "
                       "twin's bound allows at most 19.1%)", line)
         self.assertNotIn("your chance", line)

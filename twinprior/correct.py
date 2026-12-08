@@ -87,9 +87,9 @@ def explain(row):
     if row["factor"] <= 1:
         return (f"{row['recipient']}: under the model, a recipient who knows {known} stays "
                 f"within the twin's bound (one-sided; odds {row['factor']:.2f}x the largest "
-                f"odds the twin reported; {numbers}).")
+                f"odds the twin's bound allows; {numbers}).")
     return (f"{row['recipient']}: under the model, a recipient who knows {known} has odds "
-            f"{row['factor']:.2f}x the largest odds the twin reported ({numbers}).")
+            f"{row['factor']:.2f}x the largest odds the twin's bound allows ({numbers}).")
 
 
 def format_table(rows, width=text.WIDTH):
