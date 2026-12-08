@@ -16,18 +16,12 @@ class Budget:
     Definition: docs/method.md §2
     After releases S_k the amount spent is eps_A(S_k; a), taken as at least
     the amount spent before (a running maximum). Each release is charged the
-    increase. Nothing is ever refunded, so spent never decreases. Once
-    closed, the budget allows nothing more.
+    increase. Nothing is ever refunded, so spent never decreases.
     """
 
     def __init__(self, limit_bits=config.DEFAULT_LIMIT_BITS):
         self.limit = float(limit_bits)
         self.spent = 0.0
-        self.closed = False
-
-    @property
-    def remaining(self):
-        return self.limit - self.spent
 
     def allows(self, new_total):
         """True if moving to a release set with bound new_total stays within the limit.
@@ -39,7 +33,7 @@ class Budget:
             raise ValueError(f"bound must be a finite number >= 0, got {new_total!r}")
         # Exact comparison, no tolerance: a tolerance would let a bound
         # slightly above the limit through (fail open).
-        return not self.closed and max(self.spent, new_total) <= self.limit
+        return max(self.spent, new_total) <= self.limit
 
     def charge_to(self, new_total):
         """Record a release set with bound new_total; return the cost charged.
@@ -49,14 +43,10 @@ class Budget:
         """
         if not self.allows(new_total):
             raise ValueError(f"budget refuses {new_total:.4f} bits "
-                             f"(spent {self.spent:.4f} of {self.limit:.4f}, closed={self.closed})")
+                             f"(spent {self.spent:.4f} of {self.limit:.4f})")
         cost = max(0.0, new_total - self.spent)
         self.spent = max(self.spent, new_total)
         return cost
-
-    def close(self):
-        """Close the budget: no later release is allowed."""
-        self.closed = True
 
 
 def run_filter(bank, person, order=config.INDICATORS, limit_bits=config.DEFAULT_LIMIT_BITS):
@@ -68,7 +58,7 @@ def run_filter(bank, person, order=config.INDICATORS, limit_bits=config.DEFAULT_
     to the next one. Decisions read only the age and sex cell, never the
     person's own values: the bound always uses the twin's knowledge
     (leakage.TWIN). A missing age or sex raises ValueError, so nothing is
-    released. The budget is closed after the last indicator.
+    released.
     Returns a list of Decision(indicator, released, cost, spent_after).
     """
     budget = Budget(limit_bits)
@@ -82,7 +72,6 @@ def run_filter(bank, person, order=config.INDICATORS, limit_bits=config.DEFAULT_
             decisions.append(Decision(name, True, cost, budget.spent))
         else:
             decisions.append(Decision(name, False, 0.0, budget.spent))
-    budget.close()
     return decisions
 
 

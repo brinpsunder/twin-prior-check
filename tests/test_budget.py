@@ -9,13 +9,12 @@ INDICATORS = config.INDICATORS
 class BudgetTest(unittest.TestCase):
     def test_running_max_and_charges(self):
         b = budget.Budget(1.0)
-        self.assertEqual((b.spent, b.remaining, b.closed), (0.0, 1.0, False))
+        self.assertEqual(b.spent, 0.0)
         self.assertAlmostEqual(b.charge_to(0.4), 0.4)
         self.assertEqual(b.charge_to(0.3), 0.0)  # a smaller bound is not refunded
         self.assertAlmostEqual(b.spent, 0.4)
         self.assertAlmostEqual(b.charge_to(0.9), 0.5)
         self.assertAlmostEqual(b.spent, 0.9)
-        self.assertAlmostEqual(b.remaining, 0.1)
         self.assertAlmostEqual(b.charge_to(1.0), 0.1)  # exactly at the limit is allowed
 
     def test_refuses_past_limit(self):
@@ -48,13 +47,6 @@ class BudgetTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 b.charge_to(total)
         self.assertEqual(b.spent, 0.0)
-
-    def test_closed_allows_nothing(self):
-        b = budget.Budget(1.0)
-        b.close()
-        self.assertFalse(b.allows(0.0))
-        with self.assertRaises(ValueError):
-            b.charge_to(0.0)
 
 
 class HandBankFilterTest(unittest.TestCase):
