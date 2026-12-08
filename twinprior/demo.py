@@ -107,27 +107,25 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
 
     print("twin-prior-check demo")
     _step(1, "Fictional people, for demonstration only")
-    _tell(f"These {len(population):,} people (data/synthetic/) are fictional, drawn from "
-          "aggregate NHANES patterns (docs/method.md §6): a demonstration, not a result. "
-          "The main estimates come from `make results` on real NHANES 2021-2023 data "
-          "(results/results.md).")
+    _tell(f"{len(population):,} people (docs/method.md §6); real estimates are in "
+          "results/results.md.")
 
     _step(2, "Fit the models")
     bank = models.fit_bank(population, config.KNOWLEDGE_SETS, config.INDICATORS)
     models_path = out_dir / "models.json"
     models_path.write_bytes((json.dumps(bank.to_dict(), indent=1) + "\n").encode("utf-8"))
     people = bank.model(leakage.TWIN, ()).n
-    _tell(f"{len(bank.models)} models fitted on {people:,} people (twin: age and sex; rich: "
-          "also income and pills).")
+    _tell(f"{len(bank.models)} models ({people:,} people): for each of the "
+          f"{len(bank.models) // 2} sets of shared indicators, a twin model (knows age and sex) "
+          "and a rich model (also income and pills).")
 
     _step(3, "Pick one patient")
     person_id, patient = pick_patient(population)
     sex = "woman" if patient["sex"] == 1 else "man"
     band = twin.age_band(patient["age"])
     values = ", ".join(f"{name} = {patient[name]}" for name in config.INDICATORS)
-    _tell(f"Rule: the first by person_id aged {AGE_LOW}-{AGE_HIGH}, {INCOME} income, on "
-          "blood-pressure pills; chosen as a kind of patient for whom income and pills "
-          "matter, not a typical case.")
+    _tell(f"Rule: the first aged {AGE_LOW}-{AGE_HIGH} with {INCOME} income and pills: a case "
+          "where they matter.")
     _tell(f"{person_id}: {sex}, aged {band[0]}-{band[1]}; {values} (fictional)")
     _tell(f"high_bp: measured at or above {config.SYSTOLIC_CUTOFF:g}/"
           f"{config.DIASTOLIC_CUTOFF:g} mmHg at the exam; pills can keep it at 0.")
@@ -138,19 +136,24 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     log.unlink(missing_ok=True)  # share refuses a log that already has records
     shared = twin.share(bank, patient, log, clock=ledger.fixed_clock())
     head = shared["head"]
-    _tell("Bound: the twin's worst-case change in a recipient's odds of diabetes, in bits. "
-          "An indicator is shared only if the bound stays within the limit. Log:")
-    _say(f"  {text.shown(log)}")
-    _say(twin.format_summary(shared["recipients"], INNER),
-         "Head hash (of the last record), kept by the patient:",
-         f"  {head}")
+    records = ledger.read(log)
+    _tell("Bound: the most the shared indicators can change a recipient's odds of diabetes "
+          "(chance / (1 - chance)), in bits; 1 bit doubles the odds. An indicator is shared "
+          f"only if the bound stays within the limit. Log: {text.shown(log)}")
+    _say(twin.format_summary(shared["recipients"], INNER))
+    for record in records:
+        data = record["data"]
+        if record["kind"] == "denied" and data["recipient"] == RECIPIENT:
+            _say(f"{data['indicator']} withheld: would allow {data['bound_if_released']:.2f} "
+                 f"bits > {limit:g}")
+    _tell("Head hash, a fingerprint of the whole log that the patient keeps to detect later "
+          f"edits: {head}")
 
     _step(5, "The patient verifies the log")
-    _tell("verify rebuilds the twin models from the log alone and recomputes every bound.")
+    _tell("verify rebuilds the twin models from the log and replays every decision.")
     _check(log, head, limit)
 
     _step(6, "Someone edits the log")
-    records = ledger.read(log)
     line = max(i for i, r in enumerate(records)  # the release that sets the recipient's REP
                if r["kind"] == "release" and r["data"]["recipient"] == RECIPIENT)
     data = records[line]["data"]
@@ -176,10 +179,8 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     rows = correct.correct(log, bank, INCOME, PILLS, [RECIPIENT], head, limit)
     row = rows[0]
     released = ", ".join(f"{k}={v}" for k, v in row["values"].items()) or "nothing"
-    _tell(f"The twin assumed only age and sex. Suppose the {RECIPIENT} also knows the "
-          f"patient's {INCOME} income and pills. Released to it: {released}.")
+    _tell(f"Suppose the {RECIPIENT} also knows income and pills; it got {released}.")
     _say(*text.wrap(correct.explain(row), INNER))
-    _tell("Model estimates on fictional people. The last command below prints the full table.")
 
     _step(8, "Try it yourself, in a shell in the project folder")
     run = "python -m twinprior"
@@ -191,4 +192,10 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
          f"{run} correct {shlex.quote(text.shown(log))} {check} \\",
          f"    --income {INCOME} --pills {PILLS} --recipient {RECIPIENT} \\",
          f"    --models {shlex.quote(text.shown(models_path))}")
+    print()
+    for line in text.wrap(
+            f"In short: the twin told the patient the {RECIPIENT}'s estimate could rise to at "
+            f"most {row['p_twin_max']:.1%}; an {RECIPIENT} that also knows income and pills "
+            f"could, under the model, estimate {row['p_real']:.1%}.", hang=""):
+        print(line)
     return 0

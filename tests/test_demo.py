@@ -54,6 +54,11 @@ class DemoTest(unittest.TestCase):
         self.assertNotIn("patient cell", self.out)  # step 5 shows only OK and the head
         self.assertNotIn("KNOW", self.out)  # step 7 shows the sentence, not the table
         self.assertRegex(flat, r"head is [0-9a-f]{12}…, but the kept head is [0-9a-f]{12}…")
+        self.assertIn("a twin model (knows age and sex) and a rich model", flat)
+        self.assertIn("1 bit doubles the odds", flat)
+        self.assertRegex(flat, r"\w+ withheld: would allow [0-9.]+ bits > 1")
+        self.assertRegex(self.out, r"\nIn short: [^\n]*(\n[^\n]+)*\n$")  # the takeaway ends the demo
+        self.assertLessEqual(len(self.out.splitlines()), 62)  # short enough for a video
 
     def test_lines_fit_the_terminal(self):
         lines = self.out.split("\n")
