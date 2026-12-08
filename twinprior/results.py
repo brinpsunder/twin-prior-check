@@ -546,15 +546,42 @@ def write(result, out_dir, manifest):
     return json_path, md_path
 
 
+def manifest_warnings(json_path, manifest):
+    """Warnings for NHANES files that differ from those of an earlier results.json.
+
+    The CDC may revise a file; then the numbers can change. Returns an empty
+    list if there is no earlier results.json or every SHA-256 matches.
+    """
+    json_path = Path(json_path)
+    if not json_path.exists():
+        return []
+    try:
+        earlier = {row["name"]: row["sha256"]
+                   for row in json.loads(json_path.read_text(encoding="utf-8"))["nhanes_files"]}
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return [f"Warning: cannot read the NHANES file list in {json_path.name} ({error})."]
+    changed = [row["name"] for row in manifest.to_dict("records")
+               if earlier.get(row["name"]) != row["sha256"]]
+    if not changed:
+        return []
+    return [f"Warning: NHANES file(s) {', '.join(changed)} differ (SHA-256) from those "
+            f"used for the earlier {json_path.name}; the CDC may have revised them, so "
+            f"numbers may differ."]
+
+
 def main(raw_dir=config.RAW_DIR, out_dir=config.RESULTS_DIR, limits=LIMITS):
     """Download NHANES if needed, estimate, write the results and print a summary."""
     start = time.monotonic()
     nhanes.download(raw_dir=raw_dir)
     frame = nhanes.build_frame(nhanes.load_raw(raw_dir))
+    manifest = nhanes.file_manifest(raw_dir)
+    warnings = manifest_warnings(Path(out_dir) / "results.json", manifest)
     result = analyse(frame, limits)
-    json_path, md_path = write(result, out_dir, nhanes.file_manifest(raw_dir))
+    json_path, md_path = write(result, out_dir, manifest)
     for line in summary(result):
         print(line)
+    for warning in warnings:
+        print("\n".join(text.wrap(warning)))
     folder = _shown(json_path.parent)
     print(f"Written to {folder}/{json_path.name} and {md_path.name} "
           f"in {time.monotonic() - start:.0f} s.")

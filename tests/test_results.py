@@ -214,7 +214,46 @@ class DecisionTest(unittest.TestCase):
         self.assertGreater(entry["ci_high"], 0.0)
 
 
+class ManifestTest(unittest.TestCase):
+    def test_no_earlier_results(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(results.manifest_warnings(Path(folder) / "results.json",
+                                                       MANIFEST), [])
+
+    def test_same_and_changed_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "results.json"
+            path.write_text(json.dumps({"nhanes_files": MANIFEST.to_dict("records")}))
+            self.assertEqual(results.manifest_warnings(path, MANIFEST), [])
+            changed = MANIFEST.copy()
+            changed.loc[changed["name"] == "GHB_L", "sha256"] = "1" * 64
+            warnings = results.manifest_warnings(path, changed)
+            self.assertEqual(len(warnings), 1)
+            self.assertIn("GHB_L", warnings[0])
+            self.assertNotIn("DEMO_L", warnings[0])
+            path.write_text("not json")
+            self.assertIn("cannot read", results.manifest_warnings(path, MANIFEST)[0])
+
+
 class MainTest(unittest.TestCase):
+    def _main(self, folder, manifest):
+        with mock.patch("twinprior.nhanes.download"), \
+                mock.patch("twinprior.nhanes.load_raw"), \
+                mock.patch("twinprior.nhanes.build_frame", return_value=_frame()), \
+                mock.patch("twinprior.nhanes.file_manifest", return_value=manifest), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(results.main(out_dir=folder, limits=(1.0,)), 0)
+        return out.getvalue()
+
+    def test_main_warns_on_changed_files(self):
+        changed = MANIFEST.copy()
+        changed.loc[0, "sha256"] = "1" * 64
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertNotIn("Warning", self._main(folder, MANIFEST))
+            self.assertNotIn("Warning", self._main(folder, MANIFEST))
+            out = self._main(folder, changed)
+        self.assertIn("Warning: NHANES file(s) DEMO_L differ", " ".join(out.split()))
+
     def test_main_writes_files(self):
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch("twinprior.nhanes.download") as download, \
