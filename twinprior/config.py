@@ -9,7 +9,6 @@ RESULTS_DIR = ROOT / "results"           # aggregate results only
 
 # NHANES August 2021 - August 2023 (file suffix _L)
 NHANES_URL = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/{name}.xpt"
-NHANES_DOC_URL = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/{name}.htm"
 NHANES_FILES = ("DEMO_L", "DIQ_L", "GHB_L", "BPQ_L", "BMX_L", "BPXO_L", "TCHOL_L")
 NHANES_STRATA = tuple(range(173, 188))  # SDMVSTRA, 2 PSUs each (DEMO_L codebook)
 
