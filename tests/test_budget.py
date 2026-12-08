@@ -1,7 +1,8 @@
+import itertools
 import unittest
 
 from tests.fake_data import fake_frame, hand_bank
-from twinprior import budget, config, leakage, models
+from twinprior import budget, config, features, leakage, models, synth
 
 INDICATORS = config.INDICATORS
 
@@ -123,3 +124,24 @@ class FittedFilterTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SubsetBoundTest(unittest.TestCase):
+    """docs/method.md §2: on the committed synthetic bank, fitted as the demo does,
+    no subset of a released set has a larger bound than REP, and spent equals REP."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bank = models.fit_bank(synth.load_population(), config.KNOWLEDGE_SETS, INDICATORS)
+
+    def test_no_subset_bound_above_rep_and_spent_equals_rep(self):
+        for band, sex, limit in itertools.product(config.AGE_BANDS, (0, 1), (0.5, 1.0, 2.0)):
+            with self.subTest(band=band, sex=sex, limit=limit):
+                facts = features.cell_facts({"age_band": list(band), "sex": sex})
+                decisions = budget.run_filter(self.bank, facts, limit_bits=limit)
+                released = budget.released_set(decisions)
+                rep = leakage.bound(self.bank, facts, released)
+                self.assertEqual(decisions[-1].spent_after, rep)
+                for size in range(len(released)):
+                    for subset in itertools.combinations(released, size):
+                        self.assertLessEqual(leakage.bound(self.bank, facts, subset), rep)
