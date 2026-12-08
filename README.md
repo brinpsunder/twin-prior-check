@@ -8,7 +8,7 @@ Status: research prototype, not a clinical tool. The method is fixed in [docs/me
 
 ## Quick start
 
-Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4) and `make`. If `python3` is older, run for example `make test PYTHON=python3.12`. The first `make` command creates a virtual environment in `.venv` and installs `requirements.txt`.
+Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4) and `make`. If `python3` is older, run for example `make test PYTHON=python3.12`. The first `make` command creates a virtual environment in `.venv` and installs the exact package versions in `requirements.lock` (`requirements.txt` lists the direct dependencies).
 
 - `make test` runs the tests (no download).
 - `make demo` runs a short walkthrough on the synthetic population in `data/synthetic/` (no download, a few seconds). It writes to `out/demo/`. On one machine the output is the same on every run; fitted numbers, and so the hashes, may differ slightly across platforms. You will see:
