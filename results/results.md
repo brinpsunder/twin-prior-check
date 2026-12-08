@@ -9,16 +9,18 @@ An exploratory run was made while the definitions in docs/method.md were being s
 ## Decision and also reported
 
 - Decision (§5, B = 1, Q95 of Δ against 1 bit): inconclusive. Q95(Δ) = 0.84 bits, 95% CI 0.51 to 1.18.
-- Also reported (§5): Q95(KNOW) = 1.45 bits, 95% CI 1.11 to 1.80; share with KNOW ≥ 1 bit (under the model, income and pills alone raise the odds of diabetes by at least 1 bit, at least doubling them: at least the whole default limit) = 12.9%, 95% CI 6.9% to 22.8%.
-- Not part of the pre-set test (§5), added after the main run. Where the gap comes from (point estimates, limit of 1 bit): Q95(REL − REP) = −0.15 bits, and REL ≤ REP for 98.0% of adults. So for 95% of adults the releases raise the odds by at least 0.15 bits less than the twin's bound. Every adult with Δ ≥ 1 bit has KNOW ≥ 1 bit and REL below REP, so their gap is smaller than KNOW: the top of the gap comes from what the recipient already knows, not from the releases.
+- Also reported (§5): Q95(KNOW) = 1.45 bits, 95% CI 1.11 to 1.80; share with KNOW ≥ 1 bit (under the model, income and blood-pressure pills alone raise the odds of diabetes by at least 1 bit, at least doubling them: at least the whole default limit) = 12.9%, 95% CI 6.9% to 22.8%.
+- Not part of the pre-set test (§5), added after the main run. Where the gap comes from (point estimates, limit of 1 bit): Q95(REL − REP) = −0.15 bits, and REL ≤ REP for 98.0% of adults. So REL is at least 0.15 bits below REP for 95% of adults (REL: what the releases add for a recipient who also knows income and blood-pressure pills; REP: the twin's reported bound). Every adult with Δ ≥ 1 bit has KNOW ≥ 1 bit and REL below REP, so their gap is smaller than KNOW: the top of the gap comes from what the recipient already knows, not from the releases.
 
 ## Reading the intervals
 
-- Every person withholds the same number of the 3 indicators at a given limit (2 at B = 0.5 bits, 1 at B = 1 bit, 0 at B = 2 bits), under the twin fitted once. So the overall withheld share is the same in every replicate and its CI has zero width.
-- Quantiles that sit on a value shared by many people, such as those of the bound slack, which depends only on the fixed twin, can also be the same in every replicate and have a CI of zero width.
-- The withheld share of each indicator depends only on the fixed twin decisions, which depend only on the age and sex cell. Its CI reflects only how the weighted age–sex mix changes across replicates, not uncertainty in the twin fit.
-- The share with ε_AZ > B counts people above a threshold. It jumps when a refitted rich model moves a whole group (same age–sex cell, income group and pills) across B, so its CI is unstable.
-- † The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut off at 0% or 100% (scale "raw" in results.json). For an estimate of 0%, the CI is 0% to t × SE: the symmetric interval with its lower half cut off.
+Some intervals in the tables below look unusual. This is why:
+
+- Release decisions withheld, all indicators: with the twin fitted once, everyone withholds the same number of the 3 indicators at a given limit (2 at B = 0.5 bits, 1 at B = 1 bit, 0 at B = 2 bits). So this share is the same in every replicate and its CI has zero width.
+- Some quantiles also have a CI of zero width: when many people share one value, the quantile can land on it in every replicate. The bound slack is an example, because it depends only on the fixed twin.
+- Withheld, each indicator: the twin's decisions depend only on the age and sex cell, so this CI shows only how the weighted mix of cells changes across replicates, not uncertainty in the twin's fit.
+- Share with ε_AZ > B: everyone with the same age and sex cell, income group and pills has the same ε_AZ, so a refitted rich model can move the whole group across B at once. The share then jumps, and its CI is unstable.
+- † The share is 0% or 100% in the full sample or in at least one replicate, where the logit is undefined. So its CI is estimate ± t × SE on the raw scale, cut off at 0% and 100% (scale "raw" in results.json). For an estimate of 0% this gives 0% to t × SE.
 
 ## Extra knowledge alone (same at every limit)
 
@@ -51,7 +53,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 | Withheld: high_bp | 69.1% | 66.7% to 71.4% |
 | Withheld: high_chol | 30.9% | 28.6% to 33.3% |
 
-† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut off at 0% or 100% (scale "raw" in results.json). For an estimate of 0%, the CI is 0% to t × SE: the symmetric interval with its lower half cut off.
+† The share is 0% or 100% in the full sample or in at least one replicate, where the logit is undefined. So its CI is estimate ± t × SE on the raw scale, cut off at 0% and 100% (scale "raw" in results.json). For an estimate of 0% this gives 0% to t × SE.
 
 ## Limit B = 1 bit
 
@@ -74,7 +76,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 | Withheld: high_bp | 0.0% | 0.0% to 0.0% † |
 | Withheld: high_chol | 30.9% | 28.6% to 33.3% |
 
-† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut off at 0% or 100% (scale "raw" in results.json). For an estimate of 0%, the CI is 0% to t × SE: the symmetric interval with its lower half cut off.
+† The share is 0% or 100% in the full sample or in at least one replicate, where the logit is undefined. So its CI is estimate ± t × SE on the raw scale, cut off at 0% and 100% (scale "raw" in results.json). For an estimate of 0% this gives 0% to t × SE.
 
 ## Limit B = 2 bits
 
@@ -97,7 +99,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 | Withheld: high_bp | 0.0% | 0.0% to 0.0% † |
 | Withheld: high_chol | 0.0% | 0.0% to 0.0% † |
 
-† The share is 0% or 100% in the full sample or in a replicate, so it has no logit: its CI is the symmetric interval estimate ± t × SE on the raw scale, cut off at 0% or 100% (scale "raw" in results.json). For an estimate of 0%, the CI is 0% to t × SE: the symmetric interval with its lower half cut off.
+† The share is 0% or 100% in the full sample or in at least one replicate, where the logit is undefined. So its CI is estimate ± t × SE on the raw scale, cut off at 0% and 100% (scale "raw" in results.json). For an estimate of 0% this gives 0% to t × SE.
 
 ## Sensitivity: exam weight WTMEC2YR (B = 1, point estimates)
 
