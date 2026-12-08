@@ -1,7 +1,7 @@
 # Method
 
 This document fixes the definitions used by the code. Code comments refer to its sections (§).
-Status: draft, to be frozen before the main analysis is run.
+Status: this version was used for results/results.md on 8 December 2026. An exploratory run was made while the definitions were being set.
 
 ## §1 Data
 
@@ -74,6 +74,7 @@ The recipient also knows `z` = (income group, blood-pressure pills).
   - `V = Σ_r (θ_r − θ̂)² / (16 (1 − ρ)²)`.
   - CI: `θ̂ ± t_{15, 0.975} · √V` (t = 2.131; 15 degrees of freedom = 30 PSUs − 15 strata). Gaps in bits are converted to factors with `2^x` after the CI is computed.
   - Odds ratios on the log scale, proportions on the logit scale.
+  - When a share is 0 or 1 in the full sample or in any replicate, its CI is computed on the raw scale and clipped to [0, 1].
 - **Weighted quantiles:** SAS definition, as in `statsmodels` `DescrStatsW.quantile`.
 
 ## §5 Claim and decision rule (draft)
