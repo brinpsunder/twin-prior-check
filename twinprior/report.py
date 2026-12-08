@@ -91,7 +91,8 @@ def software():
 
 
 def _bits(value):
-    return f"{value:.2f}"
+    """Two decimals, with the same minus sign (−) as the README."""
+    return f"{value:.2f}".replace("-", "−")
 
 
 def _pct(value):

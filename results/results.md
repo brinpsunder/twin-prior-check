@@ -10,7 +10,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 
 - Decision (§5, B = 1, Q95 of Δ against 1 bit): inconclusive. Q95(Δ) = 0.84 bits, 95% CI 0.51 to 1.18.
 - Also reported (§5): Q95(KNOW) = 1.45 bits, 95% CI 1.11 to 1.80; share with KNOW ≥ 1 bit (under the model, income and pills alone raise the odds of diabetes by at least 1 bit, at least doubling them: at least the whole default limit) = 12.9%, 95% CI 6.9% to 22.8%.
-- Not part of the pre-set test (§5), added after the main run. Where the gap comes from (B = 1 bit, point estimates): Q95(REL − REP) = -0.15 bits, and REL ≤ REP for 98.0% of adults. So for 95% of adults the releases raise the odds by at least 0.15 bits less than the twin's bound. For every adult with Δ ≥ 1 bit, KNOW ≥ 1 bit and REL < REP, so their gap is smaller than KNOW: the top of the gap comes from what the recipient already knows, not from the releases.
+- Not part of the pre-set test (§5), added after the main run. Where the gap comes from (B = 1 bit, point estimates): Q95(REL − REP) = −0.15 bits, and REL ≤ REP for 98.0% of adults. So for 95% of adults the releases raise the odds by at least 0.15 bits less than the twin's bound. For every adult with Δ ≥ 1 bit, KNOW ≥ 1 bit and REL < REP, so their gap is smaller than KNOW: the top of the gap comes from what the recipient already knows, not from the releases.
 
 ## Reading the intervals
 
@@ -24,7 +24,7 @@ An exploratory run was made while the definitions in docs/method.md were being s
 
 | Statistic | Estimate | 95% CI |
 |---|---|---|
-| KNOW, median (bits) | -0.04 | -0.56 to 0.47 |
+| KNOW, median (bits) | −0.04 | −0.56 to 0.47 |
 | KNOW, 95th percentile (bits) | 1.45 | 1.11 to 1.80 |
 | \|KNOW\|, median (bits) | 0.80 | 0.21 to 1.40 |
 | \|KNOW\|, 95th percentile (bits) | 1.68 | 1.21 to 2.15 |
@@ -34,17 +34,17 @@ An exploratory run was made while the definitions in docs/method.md were being s
 
 | Statistic | Estimate | 95% CI |
 |---|---|---|
-| Gap Δ = TOT − REP, median (bits) | -0.13 (×0.91) | -0.72 to 0.46 (×0.61 to ×1.38) |
+| Gap Δ = TOT − REP, median (bits) | −0.13 (×0.91) | −0.72 to 0.46 (×0.61 to ×1.38) |
 | Gap Δ, 95th percentile (bits) | 1.33 (×2.52) | 0.91 to 1.75 (×1.88 to ×3.38) |
 | Share with Δ ≥ 1 bit | 10.7% | 6.4% to 17.3% |
 | Two-sided gap \|TOT\| − REP, median (bits) | 0.57 | 0.26 to 0.89 |
 | Two-sided gap \|TOT\| − REP, 95th percentile (bits) | 1.50 | 1.02 to 1.99 |
-| Part (b) REL − rep, median (bits) | -0.01 | -0.07 to 0.05 |
-| Part (b) REL − rep, 95th percentile (bits) | 0.11 | -0.23 to 0.45 |
-| Bound slack rep − REP, median (bits) | -0.08 | -0.09 to -0.08 |
-| Bound slack rep − REP, 95th percentile (bits) | -0.06 | -0.07 to -0.04 |
-| Bound gap ε_AZ − ε_A, median (bits) | -0.06 | -0.67 to 0.55 |
-| Bound gap ε_AZ − ε_A, 95th percentile (bits) | 0.34 | -0.09 to 0.76 |
+| Part (b) REL − rep, median (bits) | −0.01 | −0.07 to 0.05 |
+| Part (b) REL − rep, 95th percentile (bits) | 0.11 | −0.23 to 0.45 |
+| Bound slack rep − REP, median (bits) | −0.08 | −0.09 to −0.08 |
+| Bound slack rep − REP, 95th percentile (bits) | −0.06 | −0.07 to −0.04 |
+| Bound gap ε_AZ − ε_A, median (bits) | −0.06 | −0.67 to 0.55 |
+| Bound gap ε_AZ − ε_A, 95th percentile (bits) | 0.34 | −0.09 to 0.76 |
 | Share with ε_AZ > B | 0.0% | 0.0% to 29.4% † |
 | Release decisions withheld, all indicators | 66.7% | 66.7% to 66.7% |
 | Withheld: bmi_over_30 | 100.0% | 100.0% to 100.0% † |
@@ -57,17 +57,17 @@ An exploratory run was made while the definitions in docs/method.md were being s
 
 | Statistic | Estimate | 95% CI |
 |---|---|---|
-| Gap Δ = TOT − REP, median (bits) | -0.92 (×0.53) | -1.45 to -0.38 (×0.37 to ×0.77) |
+| Gap Δ = TOT − REP, median (bits) | −0.92 (×0.53) | −1.45 to −0.38 (×0.37 to ×0.77) |
 | Gap Δ, 95th percentile (bits) | 0.84 (×1.79) | 0.51 to 1.18 (×1.42 to ×2.26) |
 | Share with Δ ≥ 1 bit | 2.4% | 0.3% to 15.4% |
-| Two-sided gap \|TOT\| − REP, median (bits) | -0.02 | -0.32 to 0.28 |
+| Two-sided gap \|TOT\| − REP, median (bits) | −0.02 | −0.32 to 0.28 |
 | Two-sided gap \|TOT\| − REP, 95th percentile (bits) | 1.09 | 0.61 to 1.56 |
-| Part (b) REL − rep, median (bits) | 0.02 | -0.11 to 0.14 |
+| Part (b) REL − rep, median (bits) | 0.02 | −0.11 to 0.14 |
 | Part (b) REL − rep, 95th percentile (bits) | 0.34 | 0.15 to 0.53 |
-| Bound slack rep − REP, median (bits) | -0.92 | -0.92 to -0.92 |
+| Bound slack rep − REP, median (bits) | −0.92 | −0.92 to −0.92 |
 | Bound slack rep − REP, 95th percentile (bits) | 0.00 | 0.00 to 0.00 |
-| Bound gap ε_AZ − ε_A, median (bits) | -0.19 | -0.89 to 0.51 |
-| Bound gap ε_AZ − ε_A, 95th percentile (bits) | 0.15 | -0.24 to 0.54 |
+| Bound gap ε_AZ − ε_A, median (bits) | −0.19 | −0.89 to 0.51 |
+| Bound gap ε_AZ − ε_A, 95th percentile (bits) | 0.15 | −0.24 to 0.54 |
 | Share with ε_AZ > B | 3.6% | 0.0% to 25.2% † |
 | Release decisions withheld, all indicators | 33.3% | 33.3% to 33.3% |
 | Withheld: bmi_over_30 | 69.1% | 66.7% to 71.4% |
@@ -80,17 +80,17 @@ An exploratory run was made while the definitions in docs/method.md were being s
 
 | Statistic | Estimate | 95% CI |
 |---|---|---|
-| Gap Δ = TOT − REP, median (bits) | -2.04 (×0.24) | -2.42 to -1.65 (×0.19 to ×0.32) |
+| Gap Δ = TOT − REP, median (bits) | −2.04 (×0.24) | −2.42 to −1.65 (×0.19 to ×0.32) |
 | Gap Δ, 95th percentile (bits) | 0.37 (×1.29) | 0.02 to 0.73 (×1.01 to ×1.65) |
 | Share with Δ ≥ 1 bit | 0.5% | 0.0% to 9.5% |
-| Two-sided gap \|TOT\| − REP, median (bits) | -0.47 | -0.81 to -0.13 |
+| Two-sided gap \|TOT\| − REP, median (bits) | −0.47 | −0.81 to −0.13 |
 | Two-sided gap \|TOT\| − REP, 95th percentile (bits) | 0.87 | 0.37 to 1.37 |
-| Part (b) REL − rep, median (bits) | 0.12 | -0.11 to 0.35 |
+| Part (b) REL − rep, median (bits) | 0.12 | −0.11 to 0.35 |
 | Part (b) REL − rep, 95th percentile (bits) | 0.39 | 0.06 to 0.72 |
-| Bound slack rep − REP, median (bits) | -1.88 | -2.08 to -1.68 |
-| Bound slack rep − REP, 95th percentile (bits) | -0.31 | -0.31 to -0.31 |
-| Bound gap ε_AZ − ε_A, median (bits) | -0.20 | -0.99 to 0.59 |
-| Bound gap ε_AZ − ε_A, 95th percentile (bits) | 0.07 | -0.67 to 0.80 |
+| Bound slack rep − REP, median (bits) | −1.88 | −2.08 to −1.68 |
+| Bound slack rep − REP, 95th percentile (bits) | −0.31 | −0.31 to −0.31 |
+| Bound gap ε_AZ − ε_A, median (bits) | −0.20 | −0.99 to 0.59 |
+| Bound gap ε_AZ − ε_A, 95th percentile (bits) | 0.07 | −0.67 to 0.80 |
 | Share with ε_AZ > B | 0.0% | 0.0% to 0.0% † |
 | Release decisions withheld, all indicators | 0.0% | 0.0% to 0.0% † |
 | Withheld: bmi_over_30 | 0.0% | 0.0% to 0.0% † |
@@ -105,7 +105,7 @@ Same people; all models refitted with WTMEC2YR (§1).
 
 | Statistic | Estimate |
 |---|---|
-| Gap Δ = TOT − REP, median (bits) | -0.92 |
+| Gap Δ = TOT − REP, median (bits) | −0.92 |
 | Gap Δ, 95th percentile (bits) | 0.87 |
 | Share with Δ ≥ 1 bit | 2.4% |
 | KNOW, 95th percentile (bits) | 1.47 |
@@ -119,7 +119,7 @@ Not part of the pre-set test (§5), added after the main run. The rich models al
 
 | Statistic | Estimate |
 |---|---|
-| Gap Δ = TOT − REP, median (bits) | -0.86 |
+| Gap Δ = TOT − REP, median (bits) | −0.86 |
 | Gap Δ, 95th percentile (bits) | 1.01 |
 | Share with Δ ≥ 1 bit | 5.3% |
 | KNOW, 95th percentile (bits) | 1.67 |
@@ -133,7 +133,7 @@ Not part of the pre-set test (§5), added after the main run. Same people; WTPH2
 
 | Statistic | Estimate |
 |---|---|
-| Gap Δ = TOT − REP, median (bits) | -0.96 |
+| Gap Δ = TOT − REP, median (bits) | −0.96 |
 | Gap Δ, 95th percentile (bits) | 0.85 |
 | Share with Δ ≥ 1 bit | 2.6% |
 | KNOW, 95th percentile (bits) | 1.46 |
