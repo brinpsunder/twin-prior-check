@@ -185,7 +185,8 @@ class VerifyTest(unittest.TestCase):
                                    "bound": 1.25, "cost": 0.45, "spent": 1.25}
         problems = self.problems(self.records)
         self.assertProblem(problems, "line 3: insurer high_bp: release goes over the limit")
-        self.assertProblem(problems, "line 3: insurer high_bp: logged spent 1.25 bits is over")
+        self.assertProblem(problems, "line 3: insurer high_bp: logged spent 1.25 bits, "
+                                     "recomputed 0.8 bits")
 
     def test_release_turned_into_denied(self):
         self.records[3]["kind"] = "denied"
@@ -197,8 +198,19 @@ class VerifyTest(unittest.TestCase):
     def test_same_indicator_twice(self):
         extra = copy.deepcopy(self.records[1])
         problems = self.problems(self.records + [extra])
-        self.assertEqual(problems,
-                         ["line 11: insurer bmi_over_30: already released to this recipient"])
+        self.assertEqual(problems, ["line 11: insurer bmi_over_30: decided after the filter "
+                                    "order ended (bmi_over_30, high_bp, high_chol)"])
+
+    def test_decided_again_after_moving_past(self):
+        self.records.insert(3, copy.deepcopy(self.records[1]))
+        self.assertEqual(self.problems(self.records), [
+            "line 4: insurer bmi_over_30: decided after the filter had moved past it "
+            "(bmi_over_30, high_bp, high_chol)"])
+
+    def test_forged_bound_if_released(self):
+        self.records[2]["data"]["bound_if_released"] = 2.0
+        self.assertEqual(self.problems(self.records), [
+            "line 3: insurer high_bp: logged bound if released 2 bits, recomputed 1.25 bits"])
 
     def test_release_after_order_ended(self):
         extra = copy.deepcopy(self.records[2])

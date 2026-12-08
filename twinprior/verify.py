@@ -3,10 +3,10 @@
 Definition: docs/method.md §2
 
 verify reads only the log and never calls twin.py. It rebuilds the twin
-models from the parameters in the setup record and recomputes each bound,
-cost and running amount spent per recipient with the same functions the twin
-uses (leakage.bound, budget). So it catches an edited or inconsistent log,
-but not an error in the bound formula itself. Fail closed: a record that
+models from the parameters in the setup record, replays the release filter
+with the same function the twin uses (budget.run_filter) and compares every
+logged decision, bound, cost and amount spent with the replay. So it catches
+an edited or inconsistent log, but not an error in the bound formula itself. Fail closed: a record that
 cannot be checked is a problem, and an empty log is never OK.
 """
 import math
@@ -140,50 +140,45 @@ def _fmt(value):
     return f"{value:.4g}" if _number(value) else repr(value)
 
 
-def _check_decision(record, where, facts, bank, limit, order, states, shared):
-    """Recompute one release or denied record; return a list of problems.
+def _check_decision(record, where, filtered, limit, order, done, shared):
+    """Compare one release or denied record with the filter's own decision.
 
+    filtered: budget.run_filter's decisions for the log's cell, order and
+    limit. done: per recipient, the number of decisions checked so far.
     shared: {indicator: (value, line, recipient)} of the first release of
     each indicator, so every recipient must get the same value of it.
+    Returns a list of problems.
     """
-    data = record.get("data")
-    kind = record.get("kind")
-    expected = RELEASE_FIELDS if kind == "release" else DENIED_FIELDS
+    data, kind = record.get("data"), record.get("kind")
+    fields = RELEASE_FIELDS if kind == "release" else DENIED_FIELDS
     if not isinstance(data, dict):
         return [f"{where}: data is not an object"]
-    if set(data) != set(expected):
-        return [f"{where}: {kind} record has fields {sorted(data)}, expected {sorted(expected)}"]
+    if set(data) != set(fields):
+        return [f"{where}: {kind} record has fields {sorted(data)}, expected {sorted(fields)}"]
     recipient, name = data["recipient"], data["indicator"]
-    if not isinstance(recipient, str) or recipient not in states:
+    if not isinstance(recipient, str) or recipient not in done:
         return [f"{where}: unknown recipient {recipient!r}"]
     if not isinstance(name, str) or name not in order:
         return [f"{where}: {recipient}: indicator {name!r} is not in the filter order"]
     line, where = where, f"{where}: {recipient} {name}"
-    state = states[recipient]
-    problems = []
 
     # Definition: docs/method.md §2. The filter decides every indicator
     # once, in order, without skipping any.
-    position, expected_position = order.index(name), state["position"] + 1
-    if name in state["released"]:
-        return [f"{where}: already released to this recipient"]
-    if expected_position == len(order):
+    position, expected = order.index(name), done[recipient]
+    if expected == len(order):
         return [f"{where}: decided after the filter order ended ({', '.join(order)})"]
-    if position < expected_position:
+    if position < expected:
         return [f"{where}: decided after the filter had moved past it ({', '.join(order)})"]
-    if position > expected_position:
-        return [f"{where}: skips {', '.join(order[expected_position:position])}; the filter "
+    if position > expected:
+        return [f"{where}: skips {', '.join(order[expected:position])}; the filter "
                 f"decides every indicator in order ({', '.join(order)})"]
-    state["position"] = position
+    done[recipient] += 1
 
-    for key in expected[2:]:
-        if key != "value" and not _number(data[key]):
-            problems.append(f"{where}: {key} is {data[key]!r}, not a finite number")
+    problems = [f"{where}: {key} is {data[key]!r}, not a finite number"
+                for key in fields[2:] if key != "value" and not _number(data[key])]
     if problems:
         return problems
-
-    account = state["budget"]
-    total = leakage.bound(bank, facts, list(state["released"]) + [name])
+    should = filtered[position]
     if kind == "release":
         if type(data["value"]) is not int or data["value"] not in (0, 1):
             problems.append(f"{where}: value is {data['value']!r}, not 0 or 1")
@@ -193,33 +188,24 @@ def _check_decision(record, where, facts, bank, limit, order, states, shared):
                             f"({other})")
         else:
             shared.setdefault(name, (data["value"], line, recipient))
-        if abs(data["bound"] - total) > TOLERANCE:
-            problems.append(f"{where}: logged bound {_fmt(data['bound'])} bits, "
-                            f"recomputed {_fmt(total)} bits")
-        if account.allows(total):
-            cost = account.charge_to(total)
-        else:
-            problems.append(f"{where}: release goes over the limit: bound {_fmt(total)} bits, "
-                            f"spent before {_fmt(account.spent)}, limit {_fmt(limit)}")
-            cost = max(0.0, total - account.spent)
-            account.spent = max(account.spent, total)
-        if abs(data["cost"] - cost) > TOLERANCE:
+        logged_bound, label = data["bound"], "bound"
+        if not should.released:
+            problems.append(f"{where}: release goes over the limit: bound "
+                            f"{_fmt(should.bound)} bits, limit {_fmt(limit)}")
+        elif abs(data["cost"] - should.cost) > TOLERANCE:
             problems.append(f"{where}: logged cost {_fmt(data['cost'])} bits, "
-                            f"recomputed {_fmt(cost)} bits")
-        if data["spent"] > limit:
-            problems.append(f"{where}: logged spent {_fmt(data['spent'])} bits "
-                            f"is over the limit {_fmt(limit)}")
-        state["released"].append(name)
+                            f"recomputed {_fmt(should.cost)} bits")
     else:
-        if abs(data["bound_if_released"] - total) > TOLERANCE:
-            problems.append(f"{where}: logged bound if released {_fmt(data['bound_if_released'])}"
-                            f" bits, recomputed {_fmt(total)} bits")
-        if account.allows(total):
-            problems.append(f"{where}: denied, but bound {_fmt(total)} bits fits the limit "
-                            f"{_fmt(limit)} (spent {_fmt(account.spent)})")
-    if abs(data["spent"] - account.spent) > TOLERANCE:
+        logged_bound, label = data["bound_if_released"], "bound if released"
+        if should.released:
+            problems.append(f"{where}: denied, but bound {_fmt(should.bound)} bits fits the "
+                            f"limit {_fmt(limit)}")
+    if abs(logged_bound - should.bound) > TOLERANCE:
+        problems.append(f"{where}: logged {label} {_fmt(logged_bound)} bits, "
+                        f"recomputed {_fmt(should.bound)} bits")
+    if abs(data["spent"] - should.spent_after) > TOLERANCE:
         problems.append(f"{where}: logged spent {_fmt(data['spent'])} bits, "
-                        f"recomputed {_fmt(account.spent)} bits")
+                        f"recomputed {_fmt(should.spent_after)} bits")
     return problems
 
 
@@ -252,8 +238,14 @@ def verify_records(records, head=None, agreed_limit=None):
         result.problems.append(f"line 1: the log's limit is {text.bits(limit)}, but the agreed "
                                f"limit is {text.bits(agreed_limit)}")
 
-    states = {r: {"budget": budget.Budget(limit), "released": [], "position": -1}
-              for r in recipients}
+    # Replay the filter. It reads only the cell, the order and the limit, so
+    # every recipient must get these same decisions.
+    try:
+        filtered = budget.run_filter(bank, facts, order, limit)
+    except (KeyError, ValueError) as error:
+        result.problems.append(f"line 1: cannot replay the filter ({error!r})")
+        return result
+    done = dict.fromkeys(recipients, 0)
     shared = {}
     for index, record in enumerate(records[1:], start=2):
         where = f"line {index}"
@@ -261,22 +253,19 @@ def verify_records(records, head=None, agreed_limit=None):
             result.problems.append(f"{where}: not a release or denied record")
             continue
         try:
-            result.problems += _check_decision(record, where, facts, bank, limit, order,
-                                               states, shared)
+            result.problems += _check_decision(record, where, filtered, limit, order,
+                                               done, shared)
         except (KeyError, TypeError, ValueError, OverflowError) as error:
-            result.problems.append(f"{where}: cannot recompute ({error!r})")
-    for recipient, state in states.items():
-        missing = order[state["position"] + 1:]
-        if missing:
-            result.problems.append(f"{recipient}: no decision for {', '.join(missing)}; the "
-                                   f"filter decides every indicator in order, so the log is "
-                                   f"incomplete")
-        try:
-            rep = leakage.bound(bank, facts, state["released"])
-        except (KeyError, ValueError) as error:
-            result.problems.append(f"{recipient}: cannot recompute REP ({error!r})")
-            rep = None
-        result.recipients[recipient] = {"released": list(state["released"]), "REP": rep}
+            result.problems.append(f"{where}: cannot check ({error!r})")
+    # REP is the bound of the last release: S does not change after it.
+    released = budget.released_set(filtered)
+    rep = next((d.bound for d in reversed(filtered) if d.released), 0.0)
+    for recipient, count in done.items():
+        if count < len(order):
+            result.problems.append(f"{recipient}: no decision for {', '.join(order[count:])}; "
+                                   f"the filter decides every indicator in order, so the log "
+                                   f"is incomplete")
+        result.recipients[recipient] = {"released": list(released), "REP": rep}
     return result
 
 
