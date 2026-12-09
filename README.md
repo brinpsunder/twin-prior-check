@@ -1,13 +1,10 @@
 # twin-prior-check
 
-[![tests](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml/badge.svg)](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml)
-[![licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
-![python: 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![data: NHANES 2021–2023](https://img.shields.io/badge/data-NHANES%202021%E2%80%932023-lightgrey)
+[![tests](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml/badge.svg)](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml) [![code licence: Apache-2.0](https://img.shields.io/badge/code%20licence-Apache--2.0-blue)](#licence) ![python: 3.12 or newer](https://img.shields.io/badge/python-3.12%20or%20newer-blue) ![data: NHANES 2021–2023](https://img.shields.io/badge/data-NHANES%202021%E2%80%932023-lightgrey)
 
 A health twin can tell a patient how far a data recipient's odds that the patient has a condition, such as diabetes, could at most move. The number is in bits: log2 of an odds ratio, where 1 bit doubles the odds (not Shannon information). It assumes the recipient knows only age and sex. This project measures how far the number is off when the recipient knows more, such as income and whether the patient takes blood-pressure pills, and gives the patient a tool to recompute and correct it.
 
-![Overview: the twin shares indicators within a bound that assumes the recipient knows only age and sex; a recipient who also knows income and blood-pressure pills can infer more; the patient checks the log with verify and corrects the number with correct](docs/img/overview.svg)
+![Overview: the twin shares indicators within a bound that assumes the recipient knows only age and sex; a recipient who also knows income and blood-pressure pills may, for some patients, infer more than the twin reports; the patient checks the log with verify and corrects the number with correct](docs/img/overview.svg)
 
 > [!NOTE]
 > Research prototype, not a clinical tool. The method is fixed in [docs/method.md](docs/method.md); the main results were computed on 8 December 2026 ([results/results.md](results/results.md)).

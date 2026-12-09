@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="300" viewBox="0 0 880 300" role="img" aria-label="The patient's twin shares yes/no indicators with a recipient within a bound that assumes the recipient knows only age and sex; a recipient who also knows income and blood-pressure pills can infer more; the patient checks the log with verify and corrects the number with correct.">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="310" viewBox="0 0 880 310" role="img" aria-label="The patient's twin shares yes/no indicators with a recipient within a bound that assumes the recipient knows only age and sex; a recipient who also knows income and blood-pressure pills may, for some patients, infer more than the twin reports; the patient checks the log with verify and corrects the number with correct.">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10z" fill="#59636e"/>
     </marker>
   </defs>
-  <rect width="880" height="300" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <rect width="880" height="310" rx="12" fill="#ffffff" stroke="#d0d7de"/>
   <g font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" fill="#1f2328">
     <!-- top row -->
     <rect x="24" y="24" width="220" height="92" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
@@ -32,16 +32,17 @@
     <text x="746" y="148" text-anchor="middle" font-size="13" fill="#bc4c00">may also know</text>
     <text x="746" y="168" text-anchor="middle" font-size="14" font-weight="600" fill="#bc4c00">income, blood-pressure pills</text>
     <text x="593" y="160" text-anchor="middle" font-size="20" fill="#bc4c00">≠</text>
-    <text x="746" y="190" text-anchor="middle" font-size="12" fill="#bc4c00">so it can infer more than the twin reports</text>
+    <text x="746" y="190" text-anchor="middle" font-size="12" fill="#bc4c00">so for some patients it can infer</text>
+    <text x="746" y="206" text-anchor="middle" font-size="12" fill="#bc4c00">more than the twin reports</text>
 
     <!-- patient's tool -->
     <path d="M345 118V228H250" fill="none" stroke="#59636e" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
-    <text x="296" y="220" text-anchor="middle" font-size="12" fill="#59636e">every release</text>
+    <text x="296" y="220" text-anchor="middle" font-size="12" fill="#59636e">every decision</text>
     <text x="296" y="246" text-anchor="middle" font-size="12" fill="#59636e">is logged</text>
-    <rect x="24" y="180" width="220" height="96" rx="8" fill="#dafbe1" stroke="#1a7f37"/>
+    <rect x="24" y="180" width="220" height="106" rx="8" fill="#dafbe1" stroke="#1a7f37"/>
     <text x="134" y="206" text-anchor="middle" font-size="14" font-weight="600" fill="#1a7f37">Log (hash chain)</text>
     <text x="40" y="232" font-size="13"><tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-weight="600">verify</tspan>  was it edited?</text>
     <text x="40" y="256" font-size="13"><tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-weight="600">correct</tspan>  the number, with</text>
-    <text x="40" y="272" font-size="13">what the recipient also knows</text>
+    <text x="40" y="274" font-size="13">what the recipient also knows</text>
   </g>
 </svg>
