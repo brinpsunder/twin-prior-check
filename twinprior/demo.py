@@ -11,11 +11,19 @@ ledger.fixed_clock and the patient rule never looks at diabetes.
 """
 import dataclasses
 import json
+import os
 import re
 import shlex
 from pathlib import Path
 
 from twinprior import config, correct, leakage, ledger, models, synth, text, twin, verify
+
+# Step 8 in the user's shell: how to activate the venv, set HEAD and continue a
+# line. Windows gets PowerShell, which runs the activate script only once
+# scripts are allowed for this session.
+POSIX = (("source .venv/bin/activate",), "HEAD={head}", "\\")
+POWERSHELL = (("Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass",
+               r".venv\Scripts\Activate.ps1"), '$HEAD = "{head}"', "`")
 
 # The patient rule (see pick_patient) and what the corrected recipient knows.
 AGE_LOW, AGE_HIGH = 50, 59
@@ -187,11 +195,12 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     _step(8, "Try it yourself, in a shell in the project folder")
     run = "python -m twinprior"
     check = f"--head $HEAD --limit {limit:g}"
-    _say("source .venv/bin/activate",
-         f"HEAD={head}",
+    activate, set_head, more = POWERSHELL if os.name == "nt" else POSIX
+    _say(*activate,
+         set_head.format(head=head),
          f"{run} verify {shlex.quote(text.shown(log))} {check}",
          f"{run} verify {shlex.quote(text.shown(rehashed))} {check}",
-         f"{run} correct {shlex.quote(text.shown(log))} {check} \\",
+         f"{run} correct {shlex.quote(text.shown(log))} {check} {more}",
          f"    --income {INCOME} --pills {PILLS} --recipient {RECIPIENT} "
          f"--models {shlex.quote(text.shown(models_path))}")
     print()
