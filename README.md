@@ -1,8 +1,16 @@
 # twin-prior-check
 
+[![tests](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml/badge.svg)](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml)
+[![licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
+![python: 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![data: NHANES 2021–2023](https://img.shields.io/badge/data-NHANES%202021%E2%80%932023-lightgrey)
+
 A health twin can tell a patient how far a data recipient's odds that the patient has a condition, such as diabetes, could at most move. The number is in bits: log2 of an odds ratio, where 1 bit doubles the odds (not Shannon information). It assumes the recipient knows only age and sex. This project measures how far the number is off when the recipient knows more, such as income and whether the patient takes blood-pressure pills, and gives the patient a tool to recompute and correct it.
 
-Status: research prototype, not a clinical tool. The method is fixed in [docs/method.md](docs/method.md); the main results were computed on 8 December 2026 ([results/results.md](results/results.md)).
+![Overview: the twin shares indicators within a bound that assumes the recipient knows only age and sex; a recipient who also knows income and blood-pressure pills can infer more; the patient checks the log with verify and corrects the number with correct](docs/img/overview.svg)
+
+> [!NOTE]
+> Research prototype, not a clinical tool. The method is fixed in [docs/method.md](docs/method.md); the main results were computed on 8 December 2026 ([results/results.md](results/results.md)).
 
 `verify` checks the log against the package's own code: from the log alone it recomputes every decision, bound, cost and amount spent with the same bound and budget code the twin uses, and it checks the hash chain, which with a head hash the patient kept also catches removed or rewritten records. So it catches an edited or inconsistent log, not an error in the bound formula itself. It does not check whether the twin models written in the log are honest: `correct` compares them with a model bank the patient supplies, so the trust moves to whoever supplies that bank. Neither can see a release that was never logged. `correct` then recomputes the number when the patient adds what a recipient already knows.
 
@@ -16,6 +24,9 @@ Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4). On macOS and Linux u
   - the twin sharing the patient's indicators with an insurer, a health app and a family member, with the bound it reports for each and a head hash to keep;
   - `verify` passing on the log and failing on two edited copies;
   - `correct` showing how far the twin's number is off for an insurer that also knows the patient's income group and blood-pressure pills.
+
+  ![Abridged output of make demo](docs/img/demo.svg)
+
 - `make synth` rebuilds the synthetic population from NHANES (downloads the NHANES files first). It overwrites `data/synthetic/`, so the demo would then show other people and numbers.
 - `make results` computes the main estimates on NHANES (see [Results](#results)). It overwrites `results/`; check what changed with `git diff results/`.
 - `make clean` removes `.venv`, the demo output in `out/`, the downloaded NHANES files in `data/raw/` and Python caches.
@@ -51,8 +62,9 @@ python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
 
 Main result at the default limit (1 bit, odds may at most double), US adults 2021–2023, complete cases: 4,607 of the 5,792 adults with a blood sample, so the estimates leave out, among others, the 740 (12.8%) who have no income-to-poverty ratio:
 
-- After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for at least 5% of adults the odds a recipient who also knows income and pills would compute under the model are at least twice the largest odds the twin's bound allows. These are model-based odds, not a person's true risk.
-- Under the model, income and pills alone raise a recipient's odds of diabetes by at least 1 bit (at least double them), at least the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
+> [!IMPORTANT]
+> - After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for at least 5% of adults the odds a recipient who also knows income and pills would compute under the model are at least twice the largest odds the twin's bound allows. These are model-based odds, not a person's true risk.
+> - Under the model, income and pills alone raise a recipient's odds of diabetes by at least 1 bit (at least double them), at least the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
 
 More detail at the default limit:
 
