@@ -63,15 +63,21 @@ class DemoTest(unittest.TestCase):
         self.assertRegex(flat, r"head is [0-9a-f]{12}…, but the kept head is [0-9a-f]{12}…")
         self.assertIn("a twin model (knows age and sex) and a rich model", flat)
         self.assertIn("1 bit is a factor of 2", flat)
-        self.assertRegex(flat, r"\w+ withheld: bound if shared [0-9.]+ bits > limit 1 bit")
-        self.assertRegex(self.out, r"\nIn short \([^\n]*(\n[^\n]+)*\n$")  # the takeaway ends the demo
-        self.assertLessEqual(len(self.out.splitlines()), 62)  # short enough for a video
+        self.assertIn("The twin's filter decides", flat)
+        self.assertIn("The same for all 3 recipients", flat)
+        self.assertRegex(flat, r"\w+ withheld [0-9.]+ bits if shared: leaks too much "
+                               r"\(over 1 bit\)")
+        # the takeaway ends the demo: the twin's number, then the model's
+        self.assertRegex(self.out, r"\nIn short, [^\n]*\n  twin: [^\n]+ [0-9.]+%\n"
+                                   r"  model: [^\n]+ [0-9.]+%\n$")
+        self.assertLessEqual(len(self.out.splitlines()), 67)  # short enough for a video
 
     def test_lines_fit_the_terminal(self):
         lines = self.out.split("\n")
         self.assertTrue(all(len(line) <= text.WIDTH for line in lines),
                         msg=[line for line in lines if len(line) > text.WIDTH])
-        self.assertIn("insurer, health_app, family_member: shared", self.out)
+        self.assertRegex(self.out, r"\n   indicator +filter +bound so far\n"
+                                   r"(   \w+ +(shared|withheld) +[0-9.]+ bits.*\n){3}\n")
 
     def test_same_output_every_run(self):
         self.assertEqual(self.code_again, 0)

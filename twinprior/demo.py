@@ -69,6 +69,26 @@ def _rehash(records):
     return records
 
 
+def decision_table(records, recipient, limit):
+    """The filter's decisions for recipient as table lines, in the order of the log.
+
+    A shared indicator shows the bound of everything shared so far; a
+    withheld one shows the bound it would have caused.
+    """
+    lines = [f"{'indicator':<14}{'filter':<11}bound so far"]
+    for record in records:
+        data = record["data"]
+        if record["kind"] not in ("release", "denied") or data["recipient"] != recipient:
+            continue
+        if record["kind"] == "release":
+            lines.append(f"{data['indicator']:<14}{'shared':<11}{data['bound']:.2f} bits")
+        else:
+            lines.append(f"{data['indicator']:<14}{'withheld':<11}"
+                         f"{data['bound_if_released']:.2f} bits if shared: leaks too much "
+                         f"(over {text.bits(limit)})")
+    return lines
+
+
 def _say(*lines):
     """Print prepared lines (each may hold several, split at newlines) with the indent."""
     for line in lines:
@@ -146,15 +166,16 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     head = shared["head"]
     records = ledger.read(log)
     _tell("Bound: the twin's worst case, for a recipient who knows only age and sex, of how "
-          "much the shared indicators can change the odds of diabetes (chance / (1 − chance)), "
-          "up or down, in bits; 1 bit is a factor of 2. Indicators are shared only within the "
-          "limit.")
-    _say(twin.format_summary(shared["recipients"], INNER))
-    for record in records:
-        data = record["data"]
-        if record["kind"] == "denied" and data["recipient"] == RECIPIENT:
-            _say(f"{data['indicator']} withheld: bound if shared "
-                 f"{data['bound_if_released']:.2f} bits > limit {text.bits(limit)}")
+          "much the shared indicators can move the odds of diabetes, in bits; 1 bit is a factor "
+          "of 2.")
+    _tell("The twin's filter decides, in a fixed order: it shares an indicator only if the "
+          "bound, with everything shared before, stays within the limit.")
+    _say("", *decision_table(records, RECIPIENT, limit), "")
+    _tell(f"The same for all {len(shared['recipients'])} recipients: the filter uses only age, "
+          "sex and the limit, never the patient's values.")
+    mine = next(s for s in shared["recipients"] if s["recipient"] == RECIPIENT)
+    _tell(f"Reported to the patient: from a {mine['p_cell']:.1%} chance of diabetes for this age "
+          f"and sex, a recipient's estimate can rise to at most {mine['p_max']:.1%}.")
     _tell("Head hash, a fingerprint of the whole log that the patient keeps to detect later "
           f"edits: {head}")
 
@@ -202,10 +223,9 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
          f"    --income {INCOME} --pills {PILLS} --recipient {RECIPIENT} "
          f"--models {shlex.quote(text.shown(models_path))}")
     print()
-    for line in text.wrap(
-            "In short (a fictional patient picked so that income and pills matter): the twin "
-            f"told the patient the {RECIPIENT}'s estimate could rise to at most "
-            f"{row['p_twin_max']:.1%}; if the {RECIPIENT} also knows income and pills, it "
-            f"could estimate {row['p_informed']:.1%} under the model.", hang=""):
-        print(line)
+    print("In short, for this fictional patient (picked so that income and pills matter):")
+    print(f"  {f'twin: the {RECIPIENT}, knowing age and sex, can estimate at most':<70}"
+          f"{row['p_twin_max']:.1%}")
+    print(f"  {f'model: the {RECIPIENT}, also knowing income and pills, could estimate':<70}"
+          f"{row['p_informed']:.1%}")
     return 0
