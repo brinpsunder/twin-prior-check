@@ -13,17 +13,17 @@ A health twin can tell a patient how far a data recipient's odds that the patien
 
 ## Quick start
 
-Needs Python 3.12 or newer. On macOS and Linux:
+Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4). On macOS and Linux:
 
 ```
-make test      # run the tests (no download)
-make demo      # walkthrough on synthetic people (no download, a few seconds)
-make results   # main estimates on NHANES (downloads about 6 MB from the CDC)
+make test
+make demo
+make results
 ```
 
-![Abridged output of make demo](docs/img/demo.svg)
+`make test` runs the tests and `make demo` a short walkthrough on synthetic people (no download, a few seconds each). `make results` computes the main estimates on NHANES and downloads about 6 MB from the CDC first.
 
-On Windows, in PowerShell:
+On Windows, in PowerShell (if the default Python is older, use `py -3.12 -m venv .venv`):
 
 ```
 py -m venv .venv
@@ -31,13 +31,14 @@ py -m venv .venv
 .venv\Scripts\python -m twinprior demo
 ```
 
+![Abridged output of make demo](docs/img/demo.svg)
+
 More:
 
-- The first `make` creates `.venv` with the exact versions in `requirements.lock`. If `python3` is older than 3.12: `make test PYTHON=python3.12`.
+- The first `make` creates `.venv` with the exact versions in `requirements.lock` (`requirements.txt` lists the direct dependencies). If `python3` is older than 3.12: `make test PYTHON=python3.12`.
 - On Windows, tests run with `.venv\Scripts\python -m unittest discover -s tests -t .`, and `results` and `synth` as `.venv\Scripts\python -m twinprior results`.
-- The demo writes to `out/demo/`. Its output is the same on every run on one machine; fitted numbers and hashes may differ slightly across platforms.
-- `make results` overwrites `results/` (see what changed with `git diff results/`). `make synth` rebuilds `data/synthetic/` from NHANES, so the demo would then show other people. `make clean` removes `.venv`, `out/` and `data/raw/`.
-- The demo ends by printing the commands to check its log yourself with `verify` and `correct`.
+- The demo writes to `out/demo/`. Its output is the same on every run on one machine; fitted numbers and hashes may differ slightly across platforms. Its last step prints the commands to check its log yourself with `verify` and `correct`.
+- `make results` overwrites `results/` (see what changed with `git diff results/`). `make synth` rebuilds `data/synthetic/` from NHANES, so the demo would then show other people. `make clean` removes `.venv`, `out/`, `data/raw/` and Python caches.
 
 ## Results
 

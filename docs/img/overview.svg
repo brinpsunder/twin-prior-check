@@ -1,40 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="250" viewBox="0 0 880 250" role="img" aria-label="Overview: the twin shares indicators within a bound that assumes the recipient knows only age and sex; a recipient who also knows income and blood-pressure pills may, for some patients, infer more than the twin reports; the patient checks the log with verify and corrects the number with correct.">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="270" viewBox="0 0 880 270" role="img" aria-label="Overview: the twin shares indicators within a bound that assumes the recipient knows only age and sex; a recipient who also knows income and blood-pressure pills may, for some patients, infer more than the twin reports; the patient checks the log with verify and corrects the number with correct.">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0 0L10 5L0 10z" fill="#59636e"/>
     </marker>
   </defs>
-  <rect width="880" height="250" rx="8" fill="#ffffff"/>
+  <rect width="880" height="270" rx="8" fill="#ffffff"/>
   <g font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13" fill="#59636e" text-anchor="middle">
     <g fill="#ffffff" stroke="#d0d7de">
-      <rect x="24" y="16" width="220" height="72" rx="6"/>
-      <rect x="330" y="16" width="220" height="72" rx="6"/>
-      <rect x="636" y="16" width="220" height="72" rx="6"/>
-      <rect x="24" y="150" width="220" height="84" rx="6"/>
+      <rect x="16" y="16" width="250" height="72" rx="6"/>
+      <rect x="315" y="16" width="250" height="72" rx="6"/>
+      <rect x="614" y="16" width="250" height="72" rx="6"/>
+      <rect x="16" y="150" width="250" height="104" rx="6"/>
     </g>
     <g font-size="15" font-weight="600" fill="#1f2328">
-      <text x="134" y="44">Patient</text>
+      <text x="141" y="44">Patient</text>
       <text x="440" y="44">Health twin</text>
-      <text x="746" y="44">Recipient</text>
-      <text x="134" y="176">Patient's log</text>
+      <text x="739" y="44">Recipient</text>
+      <text x="141" y="176">Patient's log</text>
     </g>
-    <text x="134" y="68">BMI, blood pressure, cholesterol</text>
+    <text x="141" y="68">BMI, blood pressure, cholesterol</text>
     <text x="440" y="68">shares if odds may at most double</text>
-    <text x="746" y="68">e.g. an insurer</text>
-    <text x="134" y="200"><tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#1f2328">verify</tspan>: was it edited?</text>
-    <text x="134" y="220"><tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#1f2328">correct</tspan>: the corrected number</text>
+    <text x="739" y="68">e.g. an insurer</text>
+    <text x="141" y="202"><tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#1f2328">verify</tspan>: was it edited?</text>
+    <text x="141" y="224"><tspan font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#1f2328">correct</tspan>: the number, given</text>
+    <text x="141" y="242">what the recipient knows</text>
 
     <g stroke="#59636e" stroke-width="1.5" fill="none">
-      <path d="M246 52H326" marker-end="url(#a)"/>
-      <path d="M552 52H632" marker-end="url(#a)"/>
-      <path d="M345 90V190H250" stroke-dasharray="4 3" marker-end="url(#a)"/>
+      <path d="M268 52H311" marker-end="url(#a)"/>
+      <path d="M567 52H610" marker-end="url(#a)"/>
+      <path d="M335 90V200H270" stroke-dasharray="4 3" marker-end="url(#a)"/>
     </g>
-    <text x="296" y="182" font-size="12">every decision</text>
+    <text x="344" y="204" font-size="12" text-anchor="start">every decision is logged</text>
 
-    <text x="450" y="122">assumes the recipient knows</text>
-    <text x="450" y="142" fill="#1f2328" font-weight="600">age, sex</text>
-    <text x="746" y="122" fill="#bc4c00">may also know</text>
-    <text x="746" y="142" fill="#bc4c00" font-weight="600">income, blood-pressure pills</text>
-    <text x="746" y="166" fill="#bc4c00" font-size="12">so for some patients it can infer more</text>
+    <text x="455" y="122">assumes the recipient knows</text>
+    <text x="455" y="142" fill="#1f2328" font-weight="600">age, sex</text>
+    <text x="739" y="122" fill="#bc4c00">may also know</text>
+    <text x="739" y="142" fill="#bc4c00" font-weight="600">income, blood-pressure pills</text>
+    <text x="739" y="166" fill="#bc4c00" font-size="12">so for some patients it can infer</text>
+    <text x="739" y="182" fill="#bc4c00" font-size="12">more than the twin reports</text>
   </g>
 </svg>
