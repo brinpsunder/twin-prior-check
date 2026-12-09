@@ -1,19 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="779" height="294" viewBox="0 0 779 294" role="img" aria-label="Abridged output of make demo">
-<rect width="779" height="294" rx="6" fill="#161b22"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="779" height="434" viewBox="0 0 779 434" role="img" aria-label="Abridged output of make demo">
+<rect width="779" height="434" rx="6" fill="#161b22"/>
 <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,Liberation Mono,monospace" font-size="14">
-<text x="20.0" y="34" fill="#8b949e">$ make demo   (abridged)</text>
+<text x="20.0" y="34" fill="#8b949e" textLength="184.8" lengthAdjust="spacingAndGlyphs">$ make demo (abridged)</text>
 <text x="20.0" y="54" fill="#8b949e">…</text>
-<text x="20.0" y="74" fill="#e6edf3" textLength="260.4" lengthAdjust="spacingAndGlyphs">5. The patient verifies the log</text>
-<text x="45.2" y="94" fill="#e6edf3" textLength="604.8" lengthAdjust="spacingAndGlyphs">verify rebuilds the twin models from the log and replays every decision.</text>
-<text x="45.2" y="114" fill="#3fb950" textLength="428.4" lengthAdjust="spacingAndGlyphs">OK: 10 records, chain intact, all bounds recomputed</text>
-<text x="20.0" y="134" fill="#8b949e">…</text>
-<text x="20.0" y="154" fill="#e6edf3" textLength="201.6" lengthAdjust="spacingAndGlyphs">6. Someone edits the log</text>
-<text x="45.2" y="174" fill="#e6edf3" textLength="646.8" lengthAdjust="spacingAndGlyphs">a) Line 4: insurer's high_chol changed from 0 to 1; hashes left as they were.</text>
-<text x="45.2" y="194" fill="#f85149" textLength="151.2" lengthAdjust="spacingAndGlyphs">FAILED: 3 problems</text>
-<text x="20.0" y="214" fill="#8b949e">…</text>
-<text x="20.0" y="234" fill="#e6edf3" textLength="655.2" lengthAdjust="spacingAndGlyphs">In short, for this fictional patient (picked so that income and pills matter):</text>
-<text x="36.8" y="254" fill="#e6edf3" textLength="504.0" lengthAdjust="spacingAndGlyphs">twin: the insurer, knowing age and sex, can estimate at most</text>
-<text x="624.8" y="254" fill="#e6edf3" textLength="42.0" lengthAdjust="spacingAndGlyphs">27.6%</text>
-<text x="36.8" y="274" fill="#e6edf3" textLength="546.0" lengthAdjust="spacingAndGlyphs">model: the insurer, also knowing income and pills, could estimate</text>
-<text x="624.8" y="274" fill="#e6edf3" textLength="42.0" lengthAdjust="spacingAndGlyphs">35.8%</text>
+<text x="45.2" y="74" fill="#e6edf3" textLength="688.8" lengthAdjust="spacingAndGlyphs">S00032: woman, aged 50-59; bmi_over_30 = 1, high_bp = 0, high_chol = 0 (fictional)</text>
+<text x="20.0" y="94" fill="#8b949e">…</text>
+<text x="45.2" y="114" fill="#8b949e" textLength="75.6" lengthAdjust="spacingAndGlyphs">indicator</text>
+<text x="162.8" y="114" fill="#8b949e" textLength="50.4" lengthAdjust="spacingAndGlyphs">filter</text>
+<text x="255.2" y="114" fill="#8b949e" textLength="100.8" lengthAdjust="spacingAndGlyphs">bound so far</text>
+<text x="45.2" y="134" fill="#d29922" textLength="92.4" lengthAdjust="spacingAndGlyphs">bmi_over_30</text>
+<text x="162.8" y="134" fill="#d29922" textLength="67.2" lengthAdjust="spacingAndGlyphs">withheld</text>
+<text x="255.2" y="134" fill="#d29922" textLength="403.2" lengthAdjust="spacingAndGlyphs">1.31 bits if shared: leaks too much (over 1 bit)</text>
+<text x="45.2" y="154" fill="#e6edf3" textLength="58.8" lengthAdjust="spacingAndGlyphs">high_bp</text>
+<text x="162.8" y="154" fill="#e6edf3" textLength="50.4" lengthAdjust="spacingAndGlyphs">shared</text>
+<text x="255.2" y="154" fill="#e6edf3" textLength="75.6" lengthAdjust="spacingAndGlyphs">0.86 bits</text>
+<text x="45.2" y="174" fill="#e6edf3" textLength="75.6" lengthAdjust="spacingAndGlyphs">high_chol</text>
+<text x="162.8" y="174" fill="#e6edf3" textLength="50.4" lengthAdjust="spacingAndGlyphs">shared</text>
+<text x="255.2" y="174" fill="#e6edf3" textLength="75.6" lengthAdjust="spacingAndGlyphs">0.87 bits</text>
+<text x="20.0" y="194" fill="#8b949e">…</text>
+<text x="45.2" y="214" fill="#e6edf3" textLength="672.0" lengthAdjust="spacingAndGlyphs">Reported to the patient: from a 17.3% chance of diabetes for this age and sex, a</text>
+<text x="45.2" y="234" fill="#e6edf3" textLength="394.8" lengthAdjust="spacingAndGlyphs">recipient's estimate can rise to at most 27.6%.</text>
+<text x="20.0" y="254" fill="#8b949e">…</text>
+<text x="45.2" y="274" fill="#3fb950" textLength="428.4" lengthAdjust="spacingAndGlyphs">OK: 10 records, chain intact, all bounds recomputed</text>
+<text x="20.0" y="294" fill="#8b949e">…</text>
+<text x="45.2" y="314" fill="#e6edf3" textLength="646.8" lengthAdjust="spacingAndGlyphs">a) Line 4: insurer's high_chol changed from 0 to 1; hashes left as they were.</text>
+<text x="45.2" y="334" fill="#f85149" textLength="151.2" lengthAdjust="spacingAndGlyphs">FAILED: 3 problems</text>
+<text x="20.0" y="354" fill="#8b949e">…</text>
+<text x="20.0" y="374" fill="#e6edf3" textLength="655.2" lengthAdjust="spacingAndGlyphs">In short, for this fictional patient (picked so that income and pills matter):</text>
+<text x="36.8" y="394" fill="#e6edf3" textLength="504.0" lengthAdjust="spacingAndGlyphs">twin: the insurer, knowing age and sex, can estimate at most</text>
+<text x="624.8" y="394" fill="#e6edf3" textLength="42.0" lengthAdjust="spacingAndGlyphs">27.6%</text>
+<text x="36.8" y="414" fill="#e6edf3" textLength="546.0" lengthAdjust="spacingAndGlyphs">model: the insurer, also knowing income and pills, could estimate</text>
+<text x="624.8" y="414" fill="#e6edf3" textLength="42.0" lengthAdjust="spacingAndGlyphs">35.8%</text>
 </g></svg>
