@@ -1,0 +1,3 @@
+# Keep LF line endings on every platform, so that files written on Windows
+# match the committed ones.
+* text=auto eol=lf

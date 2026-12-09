@@ -250,9 +250,11 @@ def save(population, params, table, out_dir=config.SYNTH_DIR):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     whole = population.astype({column: int for column in NUMBER_COLUMNS})
-    whole.to_csv(out_dir / "population.csv", index=False)
-    (out_dir / "params.json").write_text(json.dumps(params, indent=1) + "\n", encoding="utf-8")
-    table.to_csv(out_dir / "check.csv", index=False, float_format="%.6g")
+    whole.to_csv(out_dir / "population.csv", index=False, lineterminator="\n")
+    (out_dir / "params.json").write_text(json.dumps(params, indent=1) + "\n",
+                                          encoding="utf-8", newline="\n")
+    table.to_csv(out_dir / "check.csv", index=False, float_format="%.6g",
+                 lineterminator="\n")
 
 
 def main(raw_dir=config.RAW_DIR, out_dir=config.SYNTH_DIR,
