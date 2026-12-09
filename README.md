@@ -1,6 +1,6 @@
 # twin-prior-check
 
-[![tests](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml/badge.svg)](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml) [![code licence: Apache-2.0](https://img.shields.io/badge/code%20licence-Apache--2.0-blue)](#licence) ![python: 3.12 or newer](https://img.shields.io/badge/python-3.12%20or%20newer-blue)
+[![code licence: Apache-2.0](https://img.shields.io/badge/code%20licence-Apache--2.0-blue)](#licence) ![python: 3.12 or newer](https://img.shields.io/badge/python-3.12%20or%20newer-blue)
 
 A health twin shares a patient's health indicators, for example with an insurer, and tells the patient how much that recipient could learn about whether they have diabetes. That number assumes the recipient knows only age and sex. **This project measures how far the number is off when the recipient also knows the patient's income and whether they take blood-pressure pills, and gives the patient a tool to check and correct it.**
 
