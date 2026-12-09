@@ -1,6 +1,6 @@
 # twin-prior-check
 
-[![tests](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml/badge.svg)](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml) [![code licence: Apache-2.0](https://img.shields.io/badge/code%20licence-Apache--2.0-blue)](#licence) ![python: 3.12 or newer](https://img.shields.io/badge/python-3.12%20or%20newer-blue) ![data: NHANES 2021–2023](https://img.shields.io/badge/data-NHANES%202021%E2%80%932023-lightgrey)
+[![tests](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml/badge.svg)](https://github.com/brinpsunder/twin-prior-check/actions/workflows/test.yml) [![code licence: Apache-2.0](https://img.shields.io/badge/code%20licence-Apache--2.0-blue)](#licence) ![python: 3.12 or newer](https://img.shields.io/badge/python-3.12%20or%20newer-blue)
 
 A health twin can tell a patient how far a data recipient's odds that the patient has a condition, such as diabetes, could at most move. The number is in bits: log2 of an odds ratio, where 1 bit doubles the odds (not Shannon information). It assumes the recipient knows only age and sex. This project measures how far the number is off when the recipient knows more, such as income and whether the patient takes blood-pressure pills, and gives the patient a tool to recompute and correct it.
 
@@ -13,45 +13,32 @@ A health twin can tell a patient how far a data recipient's odds that the patien
 
 ## Quick start
 
-Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4). On macOS and Linux use `make` as below; on Windows see [Without make (Windows)](#without-make-windows). If `python3` is older, run for example `make test PYTHON=python3.12`. The first `make` command creates a virtual environment in `.venv` and installs the exact package versions in `requirements.lock` (`requirements.txt` lists the direct dependencies).
+Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4). On macOS and Linux:
 
-- `make test` runs the tests (no download).
-- `make demo` runs a short walkthrough on the synthetic population in `data/synthetic/` (no download, a few seconds). It writes to `out/demo/`. On one machine the output is the same on every run; fitted numbers, and so the hashes, may differ slightly across platforms. You will see:
-  - one fictional patient, and the model bank saved to `out/demo/models.json`;
-  - the twin sharing the patient's indicators with an insurer, a health app and a family member, with the bound it reports for each and a head hash to keep;
-  - `verify` passing on the log and failing on two edited copies;
-  - `correct` showing how far the twin's number is off for an insurer that also knows the patient's income group and blood-pressure pills.
+```
+make test
+make demo
+make results
+```
 
-  ![Abridged output of make demo](docs/img/demo.svg)
+`make test` runs the tests and `make demo` a short walkthrough on synthetic people (no download; the demo takes a few seconds). `make results` computes the main estimates on NHANES and downloads about 6 MB from the CDC first.
 
-- `make synth` rebuilds the synthetic population from NHANES (downloads the NHANES files first). It overwrites `data/synthetic/`, so the demo would then show other people and numbers.
-- `make results` computes the main estimates on NHANES (see [Results](#results)). It overwrites `results/`; check what changed with `git diff results/`.
-- `make clean` removes `.venv`, the demo output in `out/`, the downloaded NHANES files in `data/raw/` and Python caches.
-
-### Without make (Windows)
-
-In PowerShell, in the project folder (if the default Python is older than 3.12, use for example `py -3.12 -m venv .venv`):
+On Windows, in PowerShell (if the default Python is older, use `py -3.12 -m venv .venv`):
 
 ```
 py -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock
-.venv\Scripts\python -m unittest discover -s tests -t .
 .venv\Scripts\python -m twinprior demo
 ```
 
-`results` and `synth` run the same way, for example `.venv\Scripts\python -m twinprior results`. Instead of `make clean`, delete `.venv`, `out` and `data\raw`.
+![Abridged output of make demo](docs/img/demo.svg)
 
-### Check a log yourself
+More:
 
-Check and correct a log from the project folder. The demo prints these commands with the real file name and head hash, on Windows in their PowerShell form:
-
-```
-source .venv/bin/activate
-HEAD=<head hash printed by the demo>
-python -m twinprior verify out/demo/PERSON.jsonl --head $HEAD --limit 1
-python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
-    --income low --pills 1 --recipient insurer --models out/demo/models.json
-```
+- The first `make` creates `.venv` with the exact versions in `requirements.lock` (`requirements.txt` lists the direct dependencies). If `python3` is older than 3.12: `make test PYTHON=python3.12`.
+- On Windows, tests run with `.venv\Scripts\python -m unittest discover -s tests -t .`, and `results` and `synth` as `.venv\Scripts\python -m twinprior results`.
+- The demo writes to `out/demo/`. Its output is the same on every run on one machine; fitted numbers and hashes may differ slightly across platforms. Its last step prints the commands to check its log yourself with `verify` and `correct`.
+- `make results` overwrites `results/` (see what changed with `git diff results/`). `make synth` rebuilds `data/synthetic/` from NHANES, so the demo would then show other people. `make clean` removes `.venv`, `out/`, `data/raw/` and Python caches.
 
 ## Results
 
@@ -59,9 +46,8 @@ python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
 
 Main result at the default limit (1 bit, odds may at most double), US adults 2021–2023, complete cases: 4,607 of the 5,792 adults with a blood sample, so the estimates leave out, among others, the 740 (12.8%) who have no income-to-poverty ratio:
 
-> [!IMPORTANT]
-> - After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for at least 5% of adults the odds a recipient who also knows income and pills would compute under the model are at least twice the largest odds the twin's bound allows. These are model-based odds, not a person's true risk.
-> - Under the model, income and pills alone raise a recipient's odds of diabetes by at least 1 bit (at least double them), at least the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
+- After the twin's releases, the 95th percentile of the gap between what a recipient who also knows income and blood-pressure pills can infer and what the twin reported is 0.84 bits (95% CI 0.51 to 1.18), a factor of 1.79. The decision rule fixed in `docs/method.md` §5 gives **inconclusive**: the data neither show nor rule out that for at least 5% of adults the odds a recipient who also knows income and pills would compute under the model are at least twice the largest odds the twin's bound allows. These are model-based odds, not a person's true risk.
+- Under the model, income and pills alone raise a recipient's odds of diabetes by at least 1 bit (at least double them), at least the twin's whole limit, for 12.9% of adults (95% CI 6.9% to 22.8%).
 
 More detail at the default limit:
 
