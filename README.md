@@ -13,45 +13,31 @@ A health twin can tell a patient how far a data recipient's odds that the patien
 
 ## Quick start
 
-Needs Python 3.12 or newer (tested with 3.12.9 and 3.14.4). On macOS and Linux use `make` as below; on Windows see [Without make (Windows)](#without-make-windows). If `python3` is older, run for example `make test PYTHON=python3.12`. The first `make` command creates a virtual environment in `.venv` and installs the exact package versions in `requirements.lock` (`requirements.txt` lists the direct dependencies).
+Needs Python 3.12 or newer. On macOS and Linux:
 
-- `make test` runs the tests (no download).
-- `make demo` runs a short walkthrough on the synthetic population in `data/synthetic/` (no download, a few seconds). It writes to `out/demo/`. On one machine the output is the same on every run; fitted numbers, and so the hashes, may differ slightly across platforms. You will see:
-  - one fictional patient, and the model bank saved to `out/demo/models.json`;
-  - the twin sharing the patient's indicators with an insurer, a health app and a family member, with the bound it reports for each and a head hash to keep;
-  - `verify` passing on the log and failing on two edited copies;
-  - `correct` showing how far the twin's number is off for an insurer that also knows the patient's income group and blood-pressure pills.
+```
+make test      # run the tests (no download)
+make demo      # walkthrough on synthetic people (no download, a few seconds)
+make results   # main estimates on NHANES (downloads about 6 MB from the CDC)
+```
 
-  ![Abridged output of make demo](docs/img/demo.svg)
+![Abridged output of make demo](docs/img/demo.svg)
 
-- `make synth` rebuilds the synthetic population from NHANES (downloads the NHANES files first). It overwrites `data/synthetic/`, so the demo would then show other people and numbers.
-- `make results` computes the main estimates on NHANES (see [Results](#results)). It overwrites `results/`; check what changed with `git diff results/`.
-- `make clean` removes `.venv`, the demo output in `out/`, the downloaded NHANES files in `data/raw/` and Python caches.
-
-### Without make (Windows)
-
-In PowerShell, in the project folder (if the default Python is older than 3.12, use for example `py -3.12 -m venv .venv`):
+On Windows, in PowerShell:
 
 ```
 py -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock
-.venv\Scripts\python -m unittest discover -s tests -t .
 .venv\Scripts\python -m twinprior demo
 ```
 
-`results` and `synth` run the same way, for example `.venv\Scripts\python -m twinprior results`. Instead of `make clean`, delete `.venv`, `out` and `data\raw`.
+More:
 
-### Check a log yourself
-
-Check and correct a log from the project folder. The demo prints these commands with the real file name and head hash, on Windows in their PowerShell form:
-
-```
-source .venv/bin/activate
-HEAD=<head hash printed by the demo>
-python -m twinprior verify out/demo/PERSON.jsonl --head $HEAD --limit 1
-python -m twinprior correct out/demo/PERSON.jsonl --head $HEAD --limit 1 \
-    --income low --pills 1 --recipient insurer --models out/demo/models.json
-```
+- The first `make` creates `.venv` with the exact versions in `requirements.lock`. If `python3` is older than 3.12: `make test PYTHON=python3.12`.
+- On Windows, tests run with `.venv\Scripts\python -m unittest discover -s tests -t .`, and `results` and `synth` as `.venv\Scripts\python -m twinprior results`.
+- The demo writes to `out/demo/`. Its output is the same on every run on one machine; fitted numbers and hashes may differ slightly across platforms.
+- `make results` overwrites `results/` (see what changed with `git diff results/`). `make synth` rebuilds `data/synthetic/` from NHANES, so the demo would then show other people. `make clean` removes `.venv`, `out/` and `data/raw/`.
+- The demo ends by printing the commands to check its log yourself with `verify` and `correct`.
 
 ## Results
 
