@@ -55,8 +55,8 @@ class DemoTest(unittest.TestCase):
         self.assertIn("the kept head is not in the log", flat)
         self.assertRegex(flat, r"logged bound [0-9.]+ bits, recomputed")
         self.assertIn("insurer: under the model", flat)
-        self.assertIn("python -m twinprior correct", flat)
-        start = (demo.POWERSHELL if os.name == "nt" else demo.POSIX)[0]
+        start, run_package = (demo.POWERSHELL if os.name == "nt" else demo.POSIX)[:2]
+        self.assertIn(f"{run_package} correct", flat)
         self.assertRegex(self.out, f"\n   {re.escape(start)}{HEAD_LINE}")
         self.assertNotIn("patient cell", self.out)  # step 5 shows only OK and the head
         self.assertNotIn("KNOW", self.out)  # step 7 shows the sentence, not the table
