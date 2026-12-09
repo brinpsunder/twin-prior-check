@@ -21,7 +21,7 @@ make demo
 make results
 ```
 
-`make test` runs the tests and `make demo` a short walkthrough on synthetic people (no download, a few seconds each). `make results` computes the main estimates on NHANES and downloads about 6 MB from the CDC first.
+`make test` runs the tests and `make demo` a short walkthrough on synthetic people (no download; the demo takes a few seconds). `make results` computes the main estimates on NHANES and downloads about 6 MB from the CDC first.
 
 On Windows, in PowerShell (if the default Python is older, use `py -3.12 -m venv .venv`):
 
