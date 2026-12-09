@@ -82,27 +82,6 @@ class ShareTest(unittest.TestCase):
             self.assertAlmostEqual(s["p_max"], leakage.max_probability(sigmoid(-2.0), s["REP"]))
         for s in out["recipients"]:
             self.assertEqual(s["withheld"], ["high_chol"])
-        lines = twin.format_summary(out["recipients"]).split("\n")
-        self.assertTrue(all(len(line) <= 88 for line in lines), msg=lines)
-        flat = " ".join(" ".join(lines).split())  # wrapped lines joined back
-        self.assertIn("insurer, health_app, family_member: shared bmi_over_30, high_bp; "
-                      "withheld high_chol; reported bound 0.75 bits (limit 1 bit)", flat)
-        self.assertIn("chance of diabetes for this age and sex, the twin reports that each "
-                      "recipient's estimate can rise to at most", flat)
-        self.assertFalse(lines[-1].startswith(" "), lines)  # no hanging indent
-        self.assertTrue(flat.endswith("the filter uses only age, sex and the limit."))
-
-    def test_summary_keeps_different_recipients_apart(self):
-        summaries = self.share(OLD)["recipients"]
-        summaries[1] = {**summaries[1], "released": ["bmi_over_30"],
-                        "withheld": ["high_bp", "high_chol"], "REP": 0.3}
-        lines = twin.format_summary(summaries, width=1000).split("\n")
-        self.assertEqual(len(lines), 2)
-        self.assertTrue(lines[0].startswith("insurer, family_member: shared bmi_over_30, "
-                                            "high_bp; withheld high_chol;"))
-        self.assertTrue(lines[1].startswith("health_app: shared bmi_over_30; withheld high_bp, "
-                                            "high_chol; reported bound 0.30 bits"))
-        self.assertIn("this recipient's estimate", lines[1])
 
     def test_limit_and_recipients(self):
         out = self.share(limit_bits=0.5, recipients=("insurer",))

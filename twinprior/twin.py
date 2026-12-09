@@ -20,7 +20,7 @@ one hash-chained log per patient (ledger.Ledger):
 import math
 import numbers
 
-from twinprior import budget, config, features, leakage, ledger, models, text
+from twinprior import budget, config, features, leakage, ledger, models
 
 
 def _real(value):
@@ -142,31 +142,3 @@ def share(bank, patient, path, recipients=config.RECIPIENTS,
     for kind, data in records:
         log.append(kind, data)
     return {"head": log.head(), "recipients": summaries}
-
-
-def format_summary(summaries, width=text.WIDTH):
-    """Plain-language lines for the patient, wrapped at width.
-
-    Recipients with the same decisions and numbers share one entry that names
-    them all. When that is every recipient, a last sentence says why.
-    """
-    groups = {}
-    for s in summaries:
-        key = (tuple(s["released"]), tuple(s["withheld"]), s["REP"], s["limit"],
-               s["p_cell"], s["p_max"])
-        groups.setdefault(key, []).append(s)
-    lines = []
-    for group in groups.values():
-        s = group[0]
-        whose = "this recipient's" if len(group) == 1 else "each recipient's"
-        lines += text.wrap(
-            f"{', '.join(g['recipient'] for g in group)}: "
-            f"shared {', '.join(s['released']) or 'nothing'}; "
-            f"withheld {', '.join(s['withheld']) or 'nothing'}; "
-            f"reported bound {s['REP']:.2f} bits (limit {text.bits(s['limit'])}). "
-            f"From a {s['p_cell']:.1%} chance of diabetes for this age and sex, the twin "
-            f"reports that {whose} estimate can rise to at most {s['p_max']:.1%}.", width)
-    if len(groups) == 1 and len(summaries) > 1:
-        lines += text.wrap("Every recipient gets the same decisions: the filter uses only "
-                           "age, sex and the limit.", width, hang="")
-    return "\n".join(lines)

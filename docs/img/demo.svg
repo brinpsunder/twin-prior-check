@@ -11,7 +11,9 @@
 <text x="45.2" y="174" fill="#e6edf3" textLength="646.8" lengthAdjust="spacingAndGlyphs">a) Line 4: insurer's high_chol changed from 0 to 1; hashes left as they were.</text>
 <text x="45.2" y="194" fill="#f85149" textLength="151.2" lengthAdjust="spacingAndGlyphs">FAILED: 3 problems</text>
 <text x="20.0" y="214" fill="#8b949e">…</text>
-<text x="20.0" y="234" fill="#e6edf3" textLength="739.2" lengthAdjust="spacingAndGlyphs">In short (a fictional patient picked so that income and pills matter): the twin told the</text>
-<text x="20.0" y="254" fill="#e6edf3" textLength="714.0" lengthAdjust="spacingAndGlyphs">patient the insurer's estimate could rise to at most 27.6%; if the insurer also knows</text>
-<text x="20.0" y="274" fill="#e6edf3" textLength="487.2" lengthAdjust="spacingAndGlyphs">income and pills, it could estimate 35.8% under the model.</text>
+<text x="20.0" y="234" fill="#e6edf3" textLength="655.2" lengthAdjust="spacingAndGlyphs">In short, for this fictional patient (picked so that income and pills matter):</text>
+<text x="36.8" y="254" fill="#e6edf3" textLength="504.0" lengthAdjust="spacingAndGlyphs">twin: the insurer, knowing age and sex, can estimate at most</text>
+<text x="624.8" y="254" fill="#e6edf3" textLength="42.0" lengthAdjust="spacingAndGlyphs">27.6%</text>
+<text x="36.8" y="274" fill="#e6edf3" textLength="546.0" lengthAdjust="spacingAndGlyphs">model: the insurer, also knowing income and pills, could estimate</text>
+<text x="624.8" y="274" fill="#e6edf3" textLength="42.0" lengthAdjust="spacingAndGlyphs">35.8%</text>
 </g></svg>
