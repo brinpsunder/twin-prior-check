@@ -83,4 +83,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    # Windows may use a legacy code page for the output, which cannot print
+    # characters such as Δ and ≥.
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.exit(main())
