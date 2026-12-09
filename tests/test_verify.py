@@ -327,7 +327,7 @@ class VerifyTest(unittest.TestCase):
         self.assertFalse(verify.verify(Path(self.tmp.name) / "missing.jsonl").ok)
         self.path.write_text("")
         self.assertEqual(verify.verify(self.path).problems, ["the log has no records"])
-        self.path.write_text("not json\n")
+        self.path.write_text("not json\n", encoding="utf-8", newline="")
         self.assertProblem(verify.verify(self.path).problems, "line 1: not valid JSON")
 
     def test_first_record_not_setup(self):

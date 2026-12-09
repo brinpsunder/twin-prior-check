@@ -87,7 +87,7 @@ class HandCorrectTest(unittest.TestCase):
     def test_refuses_log_that_does_not_verify(self):
         records = ledger.read(self.path)
         records[1]["data"]["bound"] = 0.1
-        with self.path.open("w", encoding="utf-8") as handle:
+        with self.path.open("w", encoding="utf-8", newline="") as handle:
             for record in records:
                 handle.write(ledger.canonical(record) + "\n")
         with self.assertRaisesRegex(ValueError, "does not verify"):

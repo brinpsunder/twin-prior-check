@@ -221,7 +221,7 @@ class LedgerTest(unittest.TestCase):
     def test_refuses_missing_final_newline(self):
         self.demo()
         text = self.path.read_text(encoding="utf-8")
-        self.path.write_text(text.rstrip("\n"), encoding="utf-8")
+        self.path.write_text(text.rstrip("\n"), encoding="utf-8", newline="")
         self.assertEqual(len(read(self.path)), 4)
         with self.assertRaises(LedgerError):
             Ledger(self.path)
@@ -229,7 +229,7 @@ class LedgerTest(unittest.TestCase):
     def replace_line(self, number, new_text):
         lines = self.path.read_text(encoding="utf-8").splitlines(keepends=True)
         lines[number - 1] = new_text
-        self.path.write_text("".join(lines), encoding="utf-8")
+        self.path.write_text("".join(lines), encoding="utf-8", newline="")
 
     def test_duplicate_key_rejected(self):
         _, records = self.demo()
@@ -264,7 +264,7 @@ class LedgerTest(unittest.TestCase):
     def test_refuses_truncated_line(self):
         self.demo()
         text = self.path.read_text(encoding="utf-8")
-        self.path.write_text(text[:-10], encoding="utf-8")
+        self.path.write_text(text[:-10], encoding="utf-8", newline="")
         with self.assertRaises(LedgerError):
             Ledger(self.path)
 
@@ -290,7 +290,7 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(len(read(self.path)), 1)
 
     def test_nan_in_file_rejected(self):
-        self.path.write_text('{"seq": NaN}\n', encoding="utf-8")
+        self.path.write_text('{"seq": NaN}\n', encoding="utf-8", newline="")
         with self.assertRaises(LedgerError):
             read(self.path)
 

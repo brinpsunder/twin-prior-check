@@ -98,7 +98,7 @@ class VerifyCorrectCliTest(unittest.TestCase):
 
     def test_verify_problems(self):
         lines = self.log.read_text(encoding="utf-8").splitlines(keepends=True)
-        self.log.write_text("".join(lines[:-1]), encoding="utf-8")
+        self.log.write_text("".join(lines[:-1]), encoding="utf-8", newline="")
         code, out = run(["verify", str(self.log), "--head", self.head])
         self.assertEqual(code, 1)
         self.assertIn("FAILED: 2 problems", out)
@@ -112,7 +112,7 @@ class VerifyCorrectCliTest(unittest.TestCase):
             record["seq"], record["prev"] = seq, prev
             record["hash"] = prev = ledger.record_hash(record)
         self.log.write_text("".join(ledger.canonical(r) + "\n" for r in records),
-                            encoding="utf-8")
+                            encoding="utf-8", newline="")
         self.assertEqual(run(["verify", str(self.log)])[0], 1)
         code, out = run(["correct", str(self.log), "--income", "low", "--pills", "1",
                          "--models", str(self.models)])
