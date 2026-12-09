@@ -18,12 +18,11 @@ from pathlib import Path
 
 from twinprior import config, correct, leakage, ledger, models, synth, text, twin, verify
 
-# Step 8 in the user's shell: how to activate the venv, set HEAD and continue a
-# line. Windows gets PowerShell, which runs the activate script only once
-# scripts are allowed for this session.
-POSIX = (("source .venv/bin/activate",), "HEAD={head}", "\\")
-POWERSHELL = (("Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass",
-               r".venv\Scripts\Activate.ps1"), '$HEAD = "{head}"', "`")
+# Step 8 in the user's shell: the line to start with, how to run the package,
+# how to set HEAD and how to continue a line. In PowerShell on Windows the
+# venv's python is called directly, so no activate script has to be allowed.
+POSIX = ("source .venv/bin/activate", "python -m twinprior", "HEAD={head}", "\\")
+POWERSHELL = ('$PY = ".venv\\Scripts\\python"', "& $PY -m twinprior", '$HEAD = "{head}"', "`")
 
 # The patient rule (see pick_patient) and what the corrected recipient knows.
 AGE_LOW, AGE_HIGH = 50, 59
@@ -193,10 +192,9 @@ def main(out_dir=config.OUT_DIR / "demo", population=None):
     _say(*text.wrap(correct.explain(row), INNER))
 
     _step(8, "Try it yourself, in a shell in the project folder")
-    run = "python -m twinprior"
+    start, run, set_head, more = POWERSHELL if os.name == "nt" else POSIX
     check = f"--head $HEAD --limit {limit:g}"
-    activate, set_head, more = POWERSHELL if os.name == "nt" else POSIX
-    _say(*activate,
+    _say(start,
          set_head.format(head=head),
          f"{run} verify {shlex.quote(text.shown(log))} {check}",
          f"{run} verify {shlex.quote(text.shown(rehashed))} {check}",

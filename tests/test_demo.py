@@ -3,7 +3,9 @@ import io
 import os
 import re
 import tempfile
+import types
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from twinprior import correct, demo, synth, text, verify
@@ -11,6 +13,10 @@ from twinprior import correct, demo, synth, text, verify
 # A smaller slice of the committed synthetic population keeps the test fast;
 # it still holds the patient demo.pick_patient chooses.
 POPULATION = synth.load_population().head(4000)
+
+
+# The head hash as step 8 sets it, in a POSIX shell or in PowerShell.
+HEAD_LINE = r'\n   \$?HEAD ?= ?"?([0-9a-f]{64})"?\n'
 
 
 def run(out_dir):
@@ -50,7 +56,8 @@ class DemoTest(unittest.TestCase):
         self.assertRegex(flat, r"logged bound [0-9.]+ bits, recomputed")
         self.assertIn("insurer: under the model", flat)
         self.assertIn("python -m twinprior correct", flat)
-        self.assertIn("\n   source .venv/bin/activate\n   HEAD=", self.out)
+        start = (demo.POWERSHELL if os.name == "nt" else demo.POSIX)[0]
+        self.assertRegex(self.out, f"\n   {re.escape(start)}{HEAD_LINE}")
         self.assertNotIn("patient cell", self.out)  # step 5 shows only OK and the head
         self.assertNotIn("KNOW", self.out)  # step 7 shows the sentence, not the table
         self.assertRegex(flat, r"head is [0-9a-f]{12}…, but the kept head is [0-9a-f]{12}…")
@@ -76,7 +83,7 @@ class DemoTest(unittest.TestCase):
             self.assertEqual((self.out_dir / name).read_bytes(), content, name)
 
     def test_files_work_with_verify_and_correct(self):
-        head = re.search(r"HEAD=([0-9a-f]{64})\n", self.out)[1]
+        head = re.search(HEAD_LINE, self.out)[1]
         self.assertTrue(verify.verify(self.log, head, 1.0).ok)
         self.assertFalse(verify.verify(self.out_dir / f"{self.person_id}-edited.jsonl").ok)
         self.assertFalse(verify.verify(self.out_dir / f"{self.person_id}-rehashed.jsonl",
@@ -85,6 +92,19 @@ class DemoTest(unittest.TestCase):
         self.assertEqual(len(bank.models), 16)
         rows = correct.correct(self.log, bank, "low", 1, ["insurer"], head, 1.0)
         self.assertEqual([row["recipient"] for row in rows], ["insurer"])
+
+    def test_powershell_commands_on_windows(self):
+        windows = types.SimpleNamespace(name="nt")
+        with tempfile.TemporaryDirectory() as folder, \
+                unittest.mock.patch.object(demo, "os", windows):
+            code, out = run(Path(folder))
+        self.assertEqual(code, 0)
+        step = out[out.index("\n8. "):out.index("\nIn short")]
+        self.assertIn('\n   $PY = ".venv\\Scripts\\python"\n', step)
+        self.assertRegex(step, HEAD_LINE)
+        self.assertEqual(step.count("& $PY -m twinprior "), 3)
+        self.assertRegex(step, r"--limit 1 `\n")
+        self.assertNotIn("source", step)
 
     def test_patient_rule_ignores_diabetes(self):
         person_id, patient = demo.pick_patient(POPULATION)
